@@ -1,1167 +1,136 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#111310">
-
-<title>Agung Fajrin — Independent Web Developer</title>
-
-<meta name="description" content="Agung Fajrin adalah independent web developer yang membangun website bisnis, katalog digital, dan sistem informasi. Terbuka untuk proyek dan kolaborasi.">
-
-<meta name="author" content="Muhammad Agung Fajrin">
-<meta name="robots" content="index, follow">
-
-<link rel="canonical" href="https://agungfajrin.pages.dev/">
-
-<meta property="og:title" content="Agung Fajrin | Independent Web Developer">
-<meta property="og:description" content="Building digital experiences and practical web solutions.">
+   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta property="og:title" content="Muhammad Agung Fajrin | Personal Website">
+<meta property="og:description" content="Web Developer in Progress — Learn, Build, Grow.">
 <meta property="og:image" content="https://agungfajrin.pages.dev/image/og-preview.jpg">
 <meta property="og:url" content="https://agungfajrin.pages.dev/">
 <meta property="og:type" content="website">
-<meta property="og:locale" content="id_ID">
-
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Agung Fajrin | Web Developer">
-<meta name="twitter:description" content="Building digital experiences and practical web solutions.">
-<meta name="twitter:image" content="https://agungfajrin.pages.dev/image/og-preview.jpg">
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-<style>
-:root {
-  --bg: #111310;
-  --surface: #191c18;
-  --surface2: #20231e;
-  --text: #f0f0e9;
-  --muted: #999d92;
-  --gold: #c5a77a;
-  --border: rgba(255,255,255,.10);
-  --font: 'DM Sans', sans-serif;
-  --heading: 'Manrope', sans-serif;
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 90px;
-}
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font);
-  line-height: 1.7;
-  -webkit-font-smoothing: antialiased;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-button {
-  font: inherit;
-}
-
-.container {
-  width: min(1080px, 88%);
-  margin: auto;
-}
-
-/* NAVIGATION */
-
-nav {
-  height: 82px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border);
-}
-
-.logo {
-  font-family: var(--heading);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-}
-
-.logo span {
-  color: var(--gold);
-}
-
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-}
-
-.nav-links a {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .5px;
-  transition: .3s;
-}
-
-.nav-links a:hover {
-  color: var(--gold);
-}
-
-.nav-contact {
-  border: 1px solid var(--border);
-  padding: 10px 17px;
-}
-
-.menu-button {
-  display: none;
-  background: none;
-  border: 0;
-  color: var(--text);
-  font-size: 23px;
-  cursor: pointer;
-}
-
-/* BUTTONS */
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 14px 23px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .6px;
-  border: 1px solid var(--gold);
-  transition: .3s;
-  cursor: pointer;
-}
-
-.btn-primary {
-  background: var(--gold);
-  color: #171812;
-}
-
-.btn-primary:hover {
-  background: #dfc49a;
-  border-color: #dfc49a;
-  transform: translateY(-2px);
-}
-
-.btn-outline {
-  border-color: var(--border);
-  color: var(--text);
-}
-
-.btn-outline:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
-/* HERO */
-
-.hero {
-  min-height: 650px;
-  display: flex;
-  align-items: center;
-  padding: 100px 0;
-}
-
-.hero-content {
-  max-width: 790px;
-}
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--gold);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
-  margin-bottom: 30px;
-}
-
-.eyebrow::before {
-  content: "";
-  width: 28px;
-  height: 1px;
-  background: var(--gold);
-}
-
-.hero h1 {
-  font-family: var(--heading);
-  font-size: clamp(45px, 8vw, 86px);
-  line-height: 1.12;
-  letter-spacing: -4px;
-  font-weight: 700;
-  margin-bottom: 25px;
-}
-
-.hero h1 span {
-  color: var(--gold);
-}
-
-.hero-description {
-  max-width: 590px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 2;
-}
-
-.hero-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 37px;
-}
-
-.hero-note {
-  margin-top: 55px;
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: .7px;
-}
-
-/* SECTIONS */
-
-section {
-  padding: 100px 0;
-  border-top: 1px solid var(--border);
-}
-
-.section-label {
-  color: var(--gold);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
-  margin-bottom: 17px;
-}
-
-.section-title {
-  font-family: var(--heading);
-  font-size: clamp(30px, 5vw, 43px);
-  line-height: 1.25;
-  letter-spacing: -1.5px;
-  margin-bottom: 18px;
-}
-
-.section-description {
-  max-width: 600px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 2;
-}
-
-/* ABOUT */
-
-.about-grid {
-  display: grid;
-  grid-template-columns: .85fr 1.15fr;
-  gap: 75px;
-  align-items: center;
-}
-
-.about-photo {
-  width: 100%;
-  max-width: 360px;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.about-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.about-text p {
-  margin-top: 17px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 2;
-}
-
-.skills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 27px;
-}
-
-.skill {
-  padding: 8px 13px;
-  border: 1px solid var(--border);
-  color: #c5c8bd;
-  font-size: 10px;
-}
-
-/* PROJECTS */
-
-.project-list {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-  margin-top: 45px;
-}
-
-.project {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 29px;
-  transition: .3s;
-}
-
-.project:hover {
-  border-color: rgba(197,167,122,.55);
-  transform: translateY(-4px);
-}
-
-.project-number {
-  color: var(--gold);
-  font-size: 10px;
-  letter-spacing: 2px;
-  font-weight: 700;
-}
-
-.project h3 {
-  font-family: var(--heading);
-  font-size: 21px;
-  margin: 27px 0 12px;
-}
-
-.project p {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.9;
-  min-height: 90px;
-}
-
-.project-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 22px;
-}
-
-.project-tags span {
-  background: var(--surface2);
-  color: #c5c8bd;
-  padding: 5px 9px;
-  font-size: 9px;
-}
-
-.project-link {
-  display: inline-block;
-  color: var(--gold);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .7px;
-  margin-top: 27px;
-  transition: .3s;
-}
-
-.project-link:hover {
-  color: white;
-}
-
-/* SERVICES */
-
-.service-list {
-  margin-top: 45px;
-  border-top: 1px solid var(--border);
-}
-
-.service {
-  display: grid;
-  grid-template-columns: 55px 1fr 25px;
-  gap: 20px;
-  align-items: center;
-  padding: 27px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.service-number {
-  color: var(--gold);
-  font-size: 11px;
-}
-
-.service h3 {
-  font-family: var(--heading);
-  font-size: 18px;
-  margin-bottom: 5px;
-}
-
-.service p {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.8;
-}
-
-.service-arrow {
-  color: var(--gold);
-  font-size: 19px;
-}
-
-/* PROCESS */
-
-.process-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  margin-top: 42px;
-}
-
-.process-item {
-  border: 1px solid var(--border);
-  padding: 25px;
-  background: var(--surface);
-}
-
-.process-item span {
-  color: var(--gold);
-  font-size: 10px;
-  letter-spacing: 1px;
-}
-
-.process-item h3 {
-  font-family: var(--heading);
-  font-size: 16px;
-  margin: 18px 0 9px;
-}
-
-.process-item p {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.9;
-}
-
-/* CONTACT */
-
-.contact-box {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 70px 35px;
-  text-align: center;
-}
-
-.contact-box .section-title {
-  max-width: 620px;
-  margin: 0 auto 18px;
-}
-
-.contact-box .section-description {
-  margin: auto;
-}
-
-.contact-box .btn {
-  margin-top: 30px;
-}
-
-/* SOCIAL */
-
-.social-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 11px;
-  margin-top: 30px;
-}
-
-.social-link {
-  border: 1px solid var(--border);
-  padding: 10px 15px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 600;
-  transition: .3s;
-}
-
-.social-link:hover {
-  color: var(--gold);
-  border-color: var(--gold);
-}
-
-/* FOOTER */
-
-footer {
-  border-top: 1px solid var(--border);
-  padding: 33px 0;
-}
-
-.footer-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-}
-
-footer p {
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.footer-name {
-  color: var(--text);
-  font-weight: 700;
-  letter-spacing: 1px;
-}
-
-/* MOBILE NAVIGATION */
-
-@media(max-width: 700px) {
-
-  .container {
-    width: 88%;
-  }
-
-  nav {
-    height: 70px;
-  }
-
-  .menu-button {
-    display: block;
-  }
-
-  .nav-links {
-    display: none;
-    position: absolute;
-    top: 70px;
-    left: 0;
-    width: 100%;
-    padding: 25px 6%;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 23px;
-    z-index: 10;
-  }
-
-  .nav-links.active {
-    display: flex;
-  }
-
-  .nav-links a {
-    font-size: 12px;
-  }
-
-  .nav-contact {
-    display: inline-block;
-  }
-
-  .hero {
-    min-height: 580px;
-    padding: 80px 0;
-  }
-
-  .hero h1 {
-    letter-spacing: -2.5px;
-  }
-
-  .hero-description {
-    font-size: 13px;
-  }
-
-  section {
-    padding: 75px 0;
-  }
-
-  .about-grid {
-    grid-template-columns: 1fr;
-    gap: 35px;
-  }
-
-  .about-photo {
-    max-width: 100%;
-    aspect-ratio: 16 / 10;
-  }
-
-  .project-list {
-    grid-template-columns: 1fr;
-  }
-
-  .project p {
-    min-height: auto;
-  }
-
-  .process-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .service {
-    grid-template-columns: 35px 1fr 20px;
-    gap: 12px;
-  }
-
-  .service h3 {
-    font-size: 15px;
-  }
-
-  .contact-box {
-    padding: 48px 20px;
-  }
-
-  .footer-content {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-@media(max-width: 380px) {
-  .hero-actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .hero-actions .btn {
-    width: 100%;
-  }
-}
-
-@media(prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *, *::before, *::after {
-    transition-duration: .01ms !important;
-  }
-}
-</style>
+  <meta name="description" content="Temukan media sosial resmi Muhammad Agung Fajrin.">
+  <title>Muhammad Agung Fajrin | Social Links</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-<div class="container">
-
-<!-- NAVIGATION -->
-
-<nav>
-
-  <a href="#" class="logo">
-    AGUNG<span>.</span>
-  </a>
-
-  <button class="menu-button"
-          id="menuButton"
-          aria-label="Buka menu"
-          aria-expanded="false"
-          type="button">
-    ☰
-  </button>
-
-  <div class="nav-links" id="navLinks">
-    <a href="#about">ABOUT</a>
-    <a href="#works">WORKS</a>
-    <a href="#services">SERVICES</a>
-    <a href="#contact" class="nav-contact">CONTACT ↗</a>
+  <main class="page">
+    <header class="intro">
+  <div class="profile-picture">
+    <img src="image/profil.jpg" alt="Foto Profil">
   </div>
 
-</nav>
+  <h1 class="profile-title">MY PROFILE</h1>
 
-<!-- HERO -->
-
-<header class="hero">
-
-  <div class="hero-content">
-
-    <div class="eyebrow">
-      INDEPENDENT WEB DEVELOPER
-    </div>
-
-    <h1>
-      Building Digital<br>
-      <span>Experiences.</span>
-    </h1>
-
-    <p class="hero-description">
-      Saya merancang dan membangun website serta sistem
-      digital untuk membantu bisnis dan organisasi
-      menyelesaikan kebutuhan mereka melalui teknologi.
-    </p>
-
-    <div class="hero-actions">
-
-      <a href="#works" class="btn btn-primary">
-        EXPLORE MY WORK ↗
-      </a>
-
-      <a href="https://wa.me/6285774420613?text=Halo%20Agung%2C%20saya%20tertarik%20berdiskusi%20mengenai%20jasa%20pembuatan%20website%20dan%20pengembangan%20sistem%20digital."
-         target="_blank"
-         rel="noopener noreferrer"
-         class="btn btn-outline">
-        LET'S COLLABORATE ↗
-      </a>
-
-    </div>
-
-    <div class="hero-note">
-      BASED IN CIKARANG, INDONESIA.
-    </div>
-
-  </div>
-
+  <p>Welcome to my personal space.</p>
 </header>
 
-<!-- ABOUT -->
+    <section class="social-list" aria-label="Media sosial Muhammad Agung Fajrin">
+      <article class="social-card instagram">
+        <div class="social-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" role="img">
+            <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+            <circle cx="12" cy="12" r="4"></circle>
+            <circle class="dot" cx="17.5" cy="6.8" r="1"></circle>
+          </svg>
+        </div>
+        <div class="social-info">
+          <span class="social-type">INSTAGRAM</span>
+          <h2>thisdontsshowpast</h2>
+        </div>
+        <a class="follow-link" href="https://www.instagram.com/thisdontsshowpast/" target="_blank" rel="noopener noreferrer">
+          FOLLOW <span aria-hidden="true">↗</span>
+        </a>
+      </article>
 
-<section id="about">
+      <article class="social-card facebook">
+        <div class="social-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" role="img">
+            <path d="M14.2 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H8v3.1h2.8v8z"></path>
+          </svg>
+        </div>
+        <div class="social-info">
+          <span class="social-type">FACEBOOK</span>
+          <h2>Muhammad Agung Fajrin</h2>
+        </div>
+        <a class="follow-link" href="https://www.facebook.com/share/19wFxT5Kg1/" target="_blank" rel="noopener noreferrer">
+          FOLLOW <span aria-hidden="true">↗</span>
+        </a>
+      </article>
 
-  <div class="about-grid">
+      <article class="social-card github">
+        <div class="social-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" role="img">
+            <path d="M12 .9a11.1 11.1 0 0 0-3.5 21.6c.6.1.8-.3.8-.6v-2.1c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.6-1.3-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.1 1.7 1.1 1 1.7 2.6 1.2 3.3.9.1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.3.8 1 .8 2v3c0 .3.2.7.8.6A11.1 11.1 0 0 0 12 .9z"></path>
+          </svg>
+        </div>
+        <div class="social-info">
+          <span class="social-type">GITHUB</span>
+          <h2>aggfrin Account</h2>
+        </div>
+        <a class="follow-link" href="https://github.com/aggfrin" target="_blank" rel="noopener noreferrer">
+          FOLLOW <span aria-hidden="true">↗</span>
+        </a>
+      </article>
 
-    <div class="about-photo">
-      <img src="image/profil.jpg"
-           alt="Muhammad Agung Fajrin"
-           loading="lazy">
-    </div>
+      <!-- MOBILE LEGENDS -->
+<article class="social-card mobile-legends">
 
-    <div class="about-text">
-
-      <div class="section-label">
-        01 / ABOUT ME
-      </div>
-
-      <h2 class="section-title">
-        Technology meets thoughtful design.
-      </h2>
-
-      <p>
-        Saya Muhammad Agung Fajrin, seorang web developer
-        independen yang berfokus pada pengembangan website
-        dan solusi digital.
-      </p>
-
-      <p>
-        Saya percaya bahwa teknologi yang baik bukan hanya
-        tentang tampilan, tetapi juga tentang bagaimana
-        sebuah solusi dapat memberikan manfaat nyata
-        bagi orang yang menggunakannya.
-      </p>
-
-      <div class="skills">
-        <span class="skill">HTML</span>
-        <span class="skill">CSS</span>
-        <span class="skill">JavaScript</span>
-        <span class="skill">Supabase</span>
-        <span class="skill">Responsive Design</span>
-        <span class="skill">Cloudflare Pages</span>
-      </div>
-
-    </div>
-
+  <div class="social-icon">
+    <img src="image/ml-icon.png" alt="Mobile Legends">
   </div>
 
-</section>
-
-<!-- PROJECTS -->
-
-<section id="works">
-
-  <div class="section-label">
-    02 / SELECTED WORKS
+  <div class="social-info">
+    <span class="social-type">MOBILE LEGENDS</span>
+    <h2>Sir Arin Account ML</h2>
   </div>
 
-  <h2 class="section-title">
-    Work speaks louder.
-  </h2>
-
-  <p class="section-description">
-    Beberapa proyek yang telah saya rancang dan
-    kembangkan sebagai bagian dari perjalanan
-    membangun solusi digital.
-  </p>
-
-  <div class="project-list">
-
-    <!-- PROJECT 01 -->
-
-    <article class="project">
-
-      <div class="project-number">
-        PROJECT 01 / EDUCATION
-      </div>
-
-      <h3>Madrasah Information System</h3>
-
-      <p>
-        Sistem informasi akademik untuk mendukung
-        pengelolaan data santri, orang tua, pembimbing,
-        nilai, absensi, hafalan, dan administrasi.
-      </p>
-
-      <div class="project-tags">
-        <span>HTML</span>
-        <span>CSS</span>
-        <span>JavaScript</span>
-        <span>Supabase</span>
-      </div>
-
-      <a href="https://github.com/aggfrin"
-         target="_blank"
-         rel="noopener noreferrer"
-         class="project-link">
-        EXPLORE DEVELOPMENT ↗
-      </a>
-
-    </article>
-
-    <!-- PROJECT 02 -->
-
-    <article class="project">
-
-      <div class="project-number">
-        PROJECT 02 / BUSINESS
-      </div>
-
-      <h3>Maslahah Catering</h3>
-
-      <p>
-        Website bisnis catering untuk memperkenalkan
-        layanan, menampilkan informasi produk, dan
-        memudahkan calon pelanggan mengenal layanan
-        secara online.
-      </p>
-
-      <div class="project-tags">
-        <span>Web Design</span>
-        <span>HTML</span>
-        <span>CSS</span>
-        <span>JavaScript</span>
-      </div>
-
-      <a href="https://maslahah-catering.pages.dev"
-         target="_blank"
-         rel="noopener noreferrer"
-         class="project-link">
-        VISIT LIVE WEBSITE ↗
-      </a>
-
-    </article>
-
-    <!-- PROJECT 03 -->
-
-    <article class="project">
-
-      <div class="project-number">
-        PROJECT 03 / PERSONAL
-      </div>
-
-      <h3>Personal Digital Identity</h3>
-
-      <p>
-        Website personal untuk membangun identitas
-        profesional, menampilkan karya, dan membuka
-        peluang kolaborasi digital.
-      </p>
-
-      <div class="project-tags">
-        <span>Personal Branding</span>
-        <span>Web Design</span>
-        <span>HTML</span>
-        <span>CSS</span>
-      </div>
-
-      <a href="https://agungfajrin.pages.dev"
-         class="project-link">
-        CURRENT WEBSITE ↗
-      </a>
-
-    </article>
-
-  </div>
-
-</section>
-
-<!-- SERVICES -->
-
-<section id="services">
-
-  <div class="section-label">
-    03 / SERVICES
-  </div>
-
-  <h2 class="section-title">
-    What I can build.
-  </h2>
-
-  <p class="section-description">
-    Solusi digital yang dapat disesuaikan dengan
-    kebutuhan bisnis, organisasi, maupun individu.
-  </p>
-
-  <div class="service-list">
-
-    <div class="service">
-
-      <div class="service-number">01</div>
-
-      <div>
-        <h3>Business Website</h3>
-        <p>
-          Website profil perusahaan, UMKM, jasa,
-          lembaga, dan personal brand.
-        </p>
-      </div>
-
-      <div class="service-arrow">↗</div>
-
-    </div>
-
-    <div class="service">
-
-      <div class="service-number">02</div>
-
-      <div>
-        <h3>Digital Catalog & Ordering</h3>
-        <p>
-          Website katalog produk, layanan,
-          dan sistem pemesanan melalui WhatsApp.
-        </p>
-      </div>
-
-      <div class="service-arrow">↗</div>
-
-    </div>
-
-    <div class="service">
-
-      <div class="service-number">03</div>
-
-      <div>
-        <h3>Custom Web Applications</h3>
-        <p>
-          Sistem administrasi, dashboard,
-          pengelolaan data, dan kebutuhan digital khusus.
-        </p>
-      </div>
-
-      <div class="service-arrow">↗</div>
-
-    </div>
-
-  </div>
-
-</section>
-
-<!-- WORK PROCESS -->
-
-<section>
-
-  <div class="section-label">
-    04 / WORK PROCESS
-  </div>
-
-  <h2 class="section-title">
-    From idea to reality.
-  </h2>
-
-  <p class="section-description">
-    Setiap proyek dimulai dengan memahami kebutuhan
-    dan berakhir dengan solusi yang siap digunakan.
-  </p>
-
-  <div class="process-grid">
-
-    <article class="process-item">
-
-      <span>01 — DISCOVER</span>
-
-      <h3>Understanding</h3>
-
-      <p>
-        Memahami kebutuhan, tujuan, dan permasalahan
-        yang ingin diselesaikan.
-      </p>
-
-    </article>
-
-    <article class="process-item">
-
-      <span>02 — BUILD</span>
-
-      <h3>Development</h3>
-
-      <p>
-        Merancang dan membangun solusi berdasarkan
-        kebutuhan proyek.
-      </p>
-
-    </article>
-
-    <article class="process-item">
-
-      <span>03 — DELIVER</span>
-
-      <h3>Implementation</h3>
-
-      <p>
-        Menguji, menyempurnakan, dan menyerahkan
-        hasil pekerjaan.
-      </p>
-
-    </article>
-
-  </div>
-
-</section>
-
-<!-- CONTACT -->
-
-<section id="contact">
-
-  <div class="contact-box">
-
-    <div class="section-label">
-      05 / GET IN TOUCH
-    </div>
-
-    <h2 class="section-title">
-      Have a project in mind?
-      Let's build something meaningful.
-    </h2>
-
-    <p class="section-description">
-      Terbuka untuk proyek website, pengembangan sistem
-      digital, maupun kesempatan kolaborasi.
-      Ceritakan kebutuhan proyek Anda.
-    </p>
-
-    <a href="https://wa.me/6285774420613?text=Halo%20Agung%2C%20saya%20ingin%20berdiskusi%20mengenai%20proyek%20website%20atau%20sistem%20digital."
-       target="_blank"
-       rel="noopener noreferrer"
-       class="btn btn-primary">
-      DISCUSS A PROJECT ↗
-    </a>
-
-  </div>
-
-</section>
-
-<!-- PERSONAL LINKS -->
-
-<section>
-
-  <div class="section-label">
-    ELSEWHERE
-  </div>
-
-  <h2 class="section-title">
-    Find me around.
-  </h2>
-
-  <p class="section-description">
-    Temukan saya melalui beberapa platform berikut.
-  </p>
-
-  <div class="social-list">
-
-    <a class="social-link"
-       href="https://github.com/aggfrin"
-       target="_blank"
-       rel="noopener noreferrer">
-      GITHUB ↗
-    </a>
-
-    <a class="social-link"
-       href="https://www.instagram.com/thisdontsshowpast/"
-       target="_blank"
-       rel="noopener noreferrer">
-      INSTAGRAM ↗
-    </a>
-
-    <a class="social-link"
-       href="https://www.facebook.com/share/19wFxT5Kg1/"
-       target="_blank"
-       rel="noopener noreferrer">
-      FACEBOOK ↗
-    </a>
-
-    <a class="social-link"
-       href="ml.html">
-      MOBILE LEGENDS ↗
-    </a>
-
-  </div>
-
-</section>
-
-<!-- FOOTER -->
-
-<footer>
-
-  <div class="footer-content">
-
-    <p>
-      © <span id="year"></span>
-      <span class="footer-name">
-        MUHAMMAD AGUNG FAJRIN
-      </span>
-    </p>
-
-    <p>
-      Independent Web Developer · Indonesia
-    </p>
-
-  </div>
-
-</footer>
-
+  <a class="follow-link"
+     href="ml.html"
+     target="_blank"
+     rel="noopener noreferrer">
+    PROFILE <span>↗</span>
+  </a>
+
+</article>
+    </section>
+
+<div class="share-website">
+  <button id="copy-link-button" type="button">
+    COPY WEBSITE LINK ↗
+  </button>
+  <p id="copy-message"></p>
 </div>
+   <footer class="main-footer">
+  <div class="footer-line"></div>
 
-<!-- JAVASCRIPT -->
+  <p>© <strong>MUHAMMAD AGUNG FAJRIN</strong></p>
 
-<script>
+  <span class="footer-caption">
+    poet from cikarang~Indonesia
+  </span>
+</footer>
+  </main>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
+  <script>
+  const copyButton = document.getElementById("copy-link-button");
+  const copyMessage = document.getElementById("copy-message");
 
-// FOOTER YEAR
+  copyButton.addEventListener("click", async function () {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
 
-document.getElementById("year").textContent =
-  new Date().getFullYear();
-
-
-// MOBILE NAVIGATION
-
-const menuButton = document.getElementById("menuButton");
-const navLinks = document.getElementById("navLinks");
-
-menuButton.addEventListener("click", function() {
-
-  const isOpen = navLinks.classList.toggle("active");
-
-  menuButton.setAttribute("aria-expanded", isOpen);
-  menuButton.textContent = isOpen ? "✕" : "☰";
-
-});
-
-
-// CLOSE MENU AFTER CLICK
-
-document.querySelectorAll(".nav-links a").forEach(link => {
-
-  link.addEventListener("click", function() {
-
-    navLinks.classList.remove("active");
-
-    menuButton.setAttribute("aria-expanded", "false");
-    menuButton.textContent = "☰";
-
+      copyMessage.textContent = "Website link berhasil disalin!";
+      copyButton.textContent = "LINK COPIED ✓";
+    } catch (error) {
+      copyMessage.textContent = "Gagal menyalin. Silakan salin alamat website secara manual.";
+    }
   });
-
-});
-
 </script>
-
 </body>
 </html>
