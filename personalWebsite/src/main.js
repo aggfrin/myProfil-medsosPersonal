@@ -76,7 +76,7 @@ async function run(renderer) {
     dead: 0, respawned: true, goal: false, msgT: 0, rp: { x: 0, feet: 0 }, supMoving: false, immune: 0,
     // alur pembuka & mode
     phase: 'tap', introE: 0, front: true, F: { x: 0, y: 0 },
-    mode: 'light', darkV: 1, nearDoor: null, trans: null, hidden: false, visitedDark: false, snapScroll: false };
+    mode: 'light', darkV: 1, nearDoor: null, trans: null, hidden: false, visitedDark: false, snapScroll: false, paused: false, wasMuted: false };
   let nowT = 0;
 
   /* ----- scene, kamera ortografis (1 unit = 1 piksel viewport, y ke atas), cahaya ----- */
@@ -236,20 +236,46 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
     return 1 - smooth(0.95, 1.35, T.t);
   }
 
-  function openCard(i) {
-    audio.play('open');
-    const a = cards[i].querySelector('.follow-link'); if (!a) return;
-    cards[i].classList.add('limbo-hit'); setTimeout(() => cards[i].classList.remove('limbo-hit'), 700);
-    window.open(a.href, '_blank', 'noopener');
-  }
-  function die(sp) {
-    if (S.dead > 0) return;
-    const home = M.spawn[S.mode];
-    S.rp = { x: home.x, feet: home.feet };                                          // mati -> selalu kembali ke pintu atas
-    S.dead = 1.1; S.respawned = false; audio.play('land', { vol: 1 });
-    letters.disturb(S.x, S.feet - 30, 70, 0.5, 6);
-  }
+  function pauseGame() {
+  if (S.paused) return;
 
+  S.paused = true;
+  S.wasMuted = audio.muted;
+
+  // Matikan seluruh suara game
+  if (!audio.muted) audio.toggleMute();
+
+  // Hentikan rendering, fisika, dan animasi
+  renderer.setAnimationLoop(null);
+}
+
+function resumeGame() {
+  if (!S.paused || document.hidden) return;
+
+  S.paused = false;
+
+  // Pulihkan kondisi suara sebelumnya
+  if (!S.wasMuted && audio.muted) audio.toggleMute();
+
+  // Reset waktu agar tidak terjadi lonjakan gerakan
+  last = performance.now();
+  acc = 0;
+
+  // Jalankan kembali game
+  renderer.setAnimationLoop(frame);
+}
+
+function openCard(i) {
+  const a = cards[i].querySelector('.follow-link');
+  if (!a) return;
+
+  cards[i].classList.add('limbo-hit');
+
+  // Hentikan game sebelum membuka tautan
+  pauseGame();
+
+  window.open(a.href, '_blank', 'noopener');
+}
   function simulate(dt) {
     const raw = input.read(), I = S.phase !== 'play' || S.trans ? NO_INPUT : raw;
     if (S.dead > 0) {                                               // mati: lentera padam / layar meredup, lalu kembali ke checkpoint
@@ -258,7 +284,15 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
       phys.step(); const q = phys.pos(); S.x = q.x * PPU; S.feet = -(q.y - HALF) * PPU; return;
     }
     let p = phys.pos(), x = p.x * PPU, feet = -(p.y - HALF) * PPU;
-    if (I.act) { if (S.near >= 0) openCard(S.near); else if (S.nearDoor) { enterDoor(S.nearDoor); return; } }
+    if (I.act) {
+  if (S.near >= 0) {
+    openCard(S.near);
+    return;
+  } else if (S.nearDoor) {
+    enterDoor(S.nearDoor);
+    return;
+  }
+}
     if (!S.moved && S.phase === 'play' && Math.abs(x - M.spawn.light.x) > 70) S.moved = true;
 
     if (I.jump || I.up) S.buf = 0.12;
@@ -393,7 +427,8 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
 
   /* ----- loop ----- */
   let last = performance.now(), acc = 0;
-  renderer.setAnimationLoop(now => {
+
+  const frame = now => {
     try {
       const dt = Math.min((now - last) / 1000, 0.05); last = now; acc += dt; nowT = now / 1000;
       if (!S.init) init(nowT);
@@ -410,7 +445,17 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
       letters.update();
       render(dt, nowT, transFade);
     } catch (e) { renderer.setAnimationLoop(null); fail('Kesalahan saat game berjalan', e); }
-  });
+  };
+
+renderer.setAnimationLoop(frame);
+
+// Berhenti ketika website ditinggalkan atau disembunyikan
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseGame();
+  else resumeGame();
+});
+
+window.addEventListener('pagehide', pauseGame);
 }
 
 boot();
