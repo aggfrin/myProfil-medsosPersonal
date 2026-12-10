@@ -567,3 +567,593 @@ html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya be
     animation: none !important;
   }
 }
+/* =========================================
+/* =========================================
+   LIMBO — CINEMATIC OPENING REBUILD
+========================================= */
+
+.limbo-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+  opacity: 1;
+  visibility: visible;
+  background:
+    radial-gradient(ellipse at 72% 48%, rgba(176,138,75,.19), transparent 34%),
+    radial-gradient(ellipse at 20% 80%, rgba(24,60,50,.42), transparent 48%),
+    #080d0b;
+  animation: openingAppear 1.8s ease both;
+}
+
+.limbo-splash.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 1s ease, visibility 1s ease;
+}
+
+/* Cahaya bergerak */
+.limbo-splash::before {
+  content: "";
+  position: absolute;
+  inset: -70%;
+  z-index: -1;
+  background: conic-gradient(
+    from 0deg,
+    transparent,
+    rgba(176,138,75,.13),
+    transparent 25%,
+    rgba(24,60,50,.16),
+    transparent 55%
+  );
+  animation: openingLight 24s linear infinite;
+}
+
+/* Bingkai tipis */
+.limbo-splash::after {
+  content: "";
+  position: absolute;
+  inset: 22px;
+  border: 1px solid rgba(176,138,75,.24);
+  pointer-events: none;
+  animation: openingFrame 2s ease both;
+}
+
+/* Susunan utama */
+.ls-content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr)  minmax(220px, 340px);
+  align-items: center;
+  gap: clamp(35px, 8vw, 110px);
+  width: min(1050px, 82%);
+  margin: auto;
+}
+
+/* Teks */
+.ls-copy {
+  position: relative;
+  z-index: 3;
+}
+
+.ls-title {
+  display: block;
+  margin: 0;
+  color: #eee9df;
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(52px, 7vw, 100px);
+  font-weight: 400;
+  line-height: .95;
+  letter-spacing: -.045em;
+  opacity: 1;
+  animation: openingTitle 1.8s cubic-bezier(.16,1,.3,1) .35s both;
+  text-shadow: 0 15px 60px rgba(0,0,0,.5);
+}
+
+.ls-name {
+  display: block;
+  margin: 26px 0 0;
+  color: #c4a36a;
+  font-family: "Montserrat", sans-serif;
+  font-size: clamp(11px, 1.2vw, 14px);
+  font-weight: 500;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  opacity: 1;
+  animation: openingName 1.5s ease .9s both;
+}
+
+.ls-rule {
+  display: block;
+  width: 90px;
+  height: 1px;
+  margin-top: 28px;
+  background: linear-gradient(90deg, #c4a36a, transparent);
+  transform-origin: left;
+  animation: openingRule 1.5s ease 1.2s both;
+}
+
+/* Foto */
+.ls-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  opacity: 1;
+  border: 1px solid rgba(196,163,106,.35);
+  background: #17201b;
+  box-shadow:
+    0 35px 100px rgba(0,0,0,.65),
+    0 0 70px rgba(176,138,75,.12);
+  transform: perspective(1200px) rotateY(-10deg) scale(.92);
+  animation: openingPhoto 2s cubic-bezier(.16,1,.3,1) .25s both;
+}
+
+.ls-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: grayscale(20%) contrast(1.12) brightness(.88);
+  animation: openingImage 8s ease-out .5s both;
+}
+
+/* Kilauan foto */
+.ls-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(255,255,255,.2) 48%,
+    transparent 70%
+  );
+  transform: translateX(-130%);
+  animation: openingShine 2s ease 1.5s both;
+  pointer-events: none;
+}
+
+/* Animasi */
+@keyframes openingAppear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes openingLight {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes openingFrame {
+  from { inset: 45px; opacity: 0; }
+  to { inset: 22px; opacity: 1; }
+}
+
+@keyframes openingTitle {
+  from {
+    opacity: 0;
+    transform: translateY(55px);
+    filter: blur(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes openingName {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+    letter-spacing: .8em;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: .42em;
+  }
+}
+
+@keyframes openingRule {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes openingPhoto {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(-25deg) translateX(65px) scale(.82);
+    filter: blur(12px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1200px) rotateY(-10deg) translateX(0) scale(.92);
+    filter: blur(0);
+  }
+}
+
+@keyframes openingImage {
+  from { transform: scale(1.25); }
+  to { transform: scale(1); }
+}
+
+@keyframes openingShine {
+  to { transform: translateX(130%); }
+}
+
+/* Tampilan HP */
+@media (max-width: 700px) {
+  .ls-content {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 25px;
+    width: 82%;
+    text-align: center;
+  }
+
+  .ls-photo {
+    width: min(48vw, 210px);
+    grid-row: 1;
+    transform: scale(.92);
+  }
+
+  .ls-copy {
+    grid-row: 2;
+  }
+
+  .ls-title {
+    font-size: clamp(43px, 11vw, 65px);
+  }
+
+  .ls-name {
+    margin-top: 17px;
+    font-size: 10px;
+    letter-spacing: .32em;
+  }
+
+  .ls-rule {
+    margin: 20px auto 0;
+  }
+
+  .limbo-splash::after {
+    inset: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .limbo-splash *,
+  .limbo-splash::before,
+  .limbo-splash::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+
+/* Petunjuk klik berada di atas opening */
+.limbo-tap {
+  z-index: 10005 !important;
+  position: fixed;
+  letter-spacing: .28em;
+  font-size: 11px;
+  color: #d8b879;
+  text-shadow: 0 0 25px rgba(176,138,75,.65);
+  animation: tapPulse 1.8s ease-in-out infinite;
+}
+
+/* Petunjuk memiringkan HP */
+.limbo-orientation {
+  display: none;
+}
+
+@media (max-width: 900px) and (pointer: coarse) and (orientation: portrait) {
+  .limbo-orientation {
+    display: flex;
+    position: fixed;
+    z-index: 10006;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    width: min(88%, 340px);
+    padding: 15px 18px;
+    gap: 12px;
+    align-items: center;
+    border: 1px solid rgba(176,138,75,.35);
+    background: rgba(8,13,11,.92);
+    backdrop-filter: blur(16px);
+    color: #d8b879;
+    font: 600 10px/1.5 sans-serif;
+    letter-spacing: .12em;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  }
+
+  .limbo-orientation small {
+    display: block;
+    color: rgba(255,255,255,.65);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: .02em;
+  }
+
+  .orientation-icon {
+    font-size: 27px;
+    animation: rotatePhone 2s ease-in-out infinite;
+  }
+}
+
+@keyframes cinematicFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cinematicOrbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cinematicFrame {
+  from { opacity: 0; inset: 35px; }
+  to { opacity: 1; inset: 18px; }
+}
+
+@keyframes cinematicTitle {
+  from { opacity: 0; transform: translateY(55px); filter: blur(12px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@keyframes cinematicName {
+  from { opacity: 0; transform: translateY(20px); letter-spacing: .5em; }
+  to { opacity: 1; transform: translateY(0); letter-spacing: .22em; }
+}
+
+@keyframes cinematicPortrait {
+  from { opacity: 0; transform: perspective(1000px) rotateY(-18deg) scale(.82); }
+  to { opacity: 1; transform: perspective(1000px) rotateY(0) scale(1); }
+}
+
+@keyframes portraitShine {
+  to { transform: translateX(130%); }
+}
+
+@keyframes portraitSettle {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+
+@keyframes cinematicRule {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes tapPulse {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+@keyframes rotatePhone {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .limbo-splash *,
+  .limbo-splash::before,
+  .limbo-splash::after,
+  .limbo-orientation * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+/* ===================================
+   LIMBO — OPENING INTERACTION
+=================================== */
+
+/* TAP harus berada di atas splash */
+.limbo-tap {
+  z-index: 10005 !important;
+  cursor: pointer;
+  pointer-events: none;
+  letter-spacing: .32em;
+  color: #d8b879;
+  text-shadow: 0 0 25px rgba(176,138,75,.65);
+}
+
+.limbo-tap.show {
+  animation: tapReveal 1.1s cubic-bezier(.16,1,.3,1) both,
+             tapPulse 2s ease-in-out 1.1s infinite;
+}
+
+@keyframes tapReveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Petunjuk orientasi perangkat */
+.limbo-orientation {
+  display: none;
+}
+
+@media (max-width: 900px)
+  and (pointer: coarse)
+  and (orientation: portrait) {
+
+  .limbo-orientation {
+    display: flex;
+    position: fixed;
+    z-index: 10006;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    width: min(88%, 340px);
+    box-sizing: border-box;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 18px;
+    border: 1px solid rgba(176,138,75,.35);
+    border-radius: 8px;
+    background: rgba(8,13,11,.94);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 15px 45px rgba(0,0,0,.4);
+    color: #d8b879;
+  }
+
+  .limbo-orientation strong {
+    display: block;
+    font: 600 10px sans-serif;
+    letter-spacing: .17em;
+    margin-bottom: 4px;
+  }
+
+  .limbo-orientation small {
+    display: block;
+    color: rgba(255,255,255,.65);
+    font: 400 10px/1.5 sans-serif;
+    letter-spacing: .02em;
+  }
+
+  .orientation-icon {
+    font-size: 28px;
+    animation: rotatePhone 2s ease-in-out infinite;
+  }
+}
+
+@keyframes rotatePhone {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(90deg); }
+}
+/* REFINED EDITORIAL OPENING */
+
+.ls-content {
+  width: min(1080px, 84%);
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: clamp(35px, 9vw, 120px);
+  align-items: center;
+}
+
+.ls-copy {
+  padding-left: clamp(0px, 3vw, 35px);
+}
+
+.ls-title {
+  font-size: clamp(55px, 7.5vw, 104px);
+  max-width: 650px;
+  line-height: .88;
+  letter-spacing: -.055em;
+}
+
+.ls-name {
+  margin-top: 32px;
+  letter-spacing: .38em;
+}
+
+/* Portrait lebih kecil dan elegan */
+.ls-photo {
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 3 / 4;
+  border: none;
+  border-radius: 2px;
+  overflow: hidden;
+  transform: none;
+  box-shadow:
+    0 25px 80px rgba(0,0,0,.55),
+    15px 15px 0 rgba(176,138,75,.09);
+  animation: portraitEditorial 2s cubic-bezier(.16,1,.3,1) .4s both;
+}
+
+.ls-photo img {
+  object-fit: cover;
+  object-position: center 35%;
+  filter: grayscale(30%) contrast(1.08) brightness(.78);
+  transform: scale(1.02);
+  animation: editorialImage 7s ease-out .5s both;
+}
+
+@keyframes portraitEditorial {
+  from {
+    opacity: 0;
+    transform: translate(35px, 15px) scale(.94);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes editorialImage {
+  from { transform: scale(1.14); }
+  to { transform: scale(1.02); }
+}
+
+/* TAP harus selalu di atas foto dan opening */
+.limbo-tap {
+  position: fixed !important;
+  z-index: 10005 !important;
+  bottom: 8% !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Tampilan ponsel */
+@media (max-width: 700px) {
+  .ls-content {
+    width: 88%;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    justify-items: center;
+  }
+
+  .ls-photo {
+    grid-row: 1;
+    width: min(37vw, 155px);
+    max-width: 155px;
+    aspect-ratio: 3 / 4;
+  }
+
+  .ls-copy {
+    grid-row: 2;
+    padding: 0;
+    text-align: center;
+  }
+
+  .ls-title {
+    font-size: clamp(43px, 10vw, 62px);
+  }
+
+  .ls-name {
+    margin-top: 15px;
+    font-size: 10px;
+  }
+
+  .ls-rule {
+    margin: 18px auto 0;
+  }
+
+  .limbo-tap {
+    bottom: 5% !important;
+  }
+}
+.limbo-tap.show {
+  opacity: 1 !important;
+  visibility: visible !important;
+  z-index: 10005 !important;
+}
