@@ -1,0 +1,85 @@
+// Rapier 2D: pijakan satu arah (kartu, gambar, ledge), lantai, dinding, peti, huruf dinamis, character controller kinematik.
+export const PPU = 50;                 // 1 unit fisika = 50 px halaman
+export const HEIGHT_PX = 56;
+export const HALF = HEIGHT_PX / 2 / PPU;
+const RAD = 0.26;
+const G = { FLOOR: 1, LET: 2, CRATE: 4, PLATE: 8 };
+const grp = (m, f) => ((m << 16) | f) >>> 0;      // collision groups: membership (16 bit atas) | filter (16 bit bawah)
+
+export async function createPhysics() {
+  const mod = await import('@dimforge/rapier2d-compat');
+  const R = mod.default || mod; await R.init();
+
+  const world = new R.World({ x: 0, y: -2230 / PPU });
+  const fixed = world.createRigidBody(R.RigidBodyDesc.fixed());
+  const solid = (hx, hy) => world.createCollider(R.ColliderDesc.cuboid(hx, hy).setFriction(0.9).setCollisionGroups(grp(G.FLOOR, G.LET | G.CRATE)), fixed);
+  const floor = solid(1, 1), wallL = solid(1, 80), wallR = solid(1, 80);
+  const plates = new Map(), meta = new Map(), skip = new Set();   // meta: pijakan satu arah | skip: huruf (tidak menghalangi pemain)
+
+  const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 0));
+  const col = world.createCollider(R.ColliderDesc.capsule(HALF - RAD, RAD).setFriction(0), body);
+  const ctl = world.createCharacterController(0.02);
+  ctl.setUp({ x: 0, y: 1 });
+  ctl.enableSnapToGround(0.15);
+  ctl.setApplyImpulsesToDynamicBodies(true);
+  ctl.setCharacterMass(0.8);
+
+  const q = { feet: 0, vy: 0, drop: false };
+  const pred = c => {
+    if (skip.has(c.handle)) return false;
+    const m = meta.get(c.handle);
+    return !m || (q.feet >= m.top - 0.06 && q.vy <= 0.001 && !q.drop);
+  };
+
+  const crates = [];
+  return {
+    setPlatforms({ docW, floorY, plats }) {
+      floor.setTranslation({ x: docW / 2 / PPU, y: -floorY / PPU - 1 }); floor.setHalfExtents({ x: docW / 2 / PPU + 2, y: 1 });
+      wallL.setTranslation({ x: -1, y: 0 }); wallR.setTranslation({ x: docW / PPU + 1, y: 0 });
+      const seen = new Set();
+      for (const p of plats) {
+        seen.add(p.id);
+        let c = plates.get(p.id);
+        if (!c) {
+          c = world.createCollider(R.ColliderDesc.cuboid(1, 0.1).setFriction(0.9).setCollisionGroups(grp(G.PLATE, G.CRATE)), fixed);
+          plates.set(p.id, c); meta.set(c.handle, { top: 0 });
+        }
+        c.setTranslation({ x: (p.l + p.r) / 2 / PPU, y: -p.t / PPU - 0.1 });
+        c.setHalfExtents({ x: Math.max(0.05, (p.r - p.l) / 2 / PPU), y: 0.1 });
+        meta.get(c.handle).top = -p.t / PPU;
+      }
+      for (const [id, c] of plates) if (!seen.has(id)) c.setTranslation({ x: -1000, y: 1000 });   // mis. ledge rintangan saat mode terang
+    },
+    teleport(x, y) { body.setTranslation({ x, y }, true); body.setNextKinematicTranslation({ x, y }); },
+    pos: () => body.translation(),
+    move(vx, vy, dt, drop) {
+      const t = body.translation(); q.feet = t.y - HALF; q.vy = vy; q.drop = drop;
+      const want = { x: vx * dt / PPU, y: vy * dt / PPU };
+      try { ctl.computeColliderMovement(col, want, undefined, undefined, pred); }
+      catch (e) { ctl.computeColliderMovement(col, want); }
+      const m = ctl.computedMovement();
+      body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y });
+      return { dx: m.x, dy: m.y, wantX: want.x, wantY: want.y, grounded: ctl.computedGrounded() };
+    },
+    step() { world.step(); },
+
+    addCrate(xPx, yUp, sizePx) {
+      const h = sizePx / 2 / PPU;
+      const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(xPx / PPU, yUp).lockRotations().setLinearDamping(1.5));
+      world.createCollider(R.ColliderDesc.cuboid(h, h).setFriction(0.8).setDensity(0.6)
+        .setCollisionGroups(grp(G.CRATE, G.FLOOR | G.LET | G.CRATE | G.PLATE)), b);
+      crates.push({ b, size: sizePx }); return crates.length - 1;
+    },
+    crates,
+
+    /* Huruf: benda dinamis kecil. Jatuh ke lantai, menumpuk, bisa ditendang pemain/peti, tidak menghalangi pemain. */
+    addLetter(xPx, yPx, wPx, hPx, vx, vy, spin) {
+      const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(xPx / PPU, -yPx / PPU)
+        .setLinvel(vx / PPU, vy / PPU).setAngvel(spin).setLinearDamping(0.08).setAngularDamping(0.35));
+      const c = world.createCollider(R.ColliderDesc.cuboid(wPx / 2 / PPU, hPx / 2 / PPU).setFriction(0.7).setRestitution(0.3).setDensity(0.5)
+        .setCollisionGroups(grp(G.LET, G.FLOOR | G.LET | G.CRATE)), b);
+      skip.add(c.handle); return b;
+    },
+    removeBody(b) { try { world.removeRigidBody(b); } catch (e) {} },
+  };
+}

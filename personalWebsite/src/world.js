@@ -1,0 +1,55 @@
+// Memetakan DOM halaman menjadi dunia game (koordinat halaman, px, y ke bawah):
+// kartu + gambar (foto profil, ikon) = pijakan, duri lantai,
+// pintu atas (kiri atas) = tempat respawn di semua mode, pintu bawah (kanan bawah) = satu-satunya tempat ganti mode, ledge awal di bawah pintu atas.
+const root = document.documentElement;
+
+export const DOOR_W = 44, DOOR_H = 84;                         // ~1,5x tinggi karakter (56 px)
+const START_TOP = 150;                                         // puncak ledge awal (px dari atas dokumen)
+
+export function collectWorld({ cards, vw, vh, t, dark = true }) {   // dark=false: mode terang, tanpa duri
+  const sx = window.scrollX, sy = window.scrollY;
+  const docH = Math.max(root.scrollHeight, vh), docW = root.clientWidth, floor = docH - 16;
+  const R = el => { const r = el.getBoundingClientRect(); return { l: r.left + sx, r: r.right + sx, t: r.top + sy, b: r.bottom + sy }; };
+  const plats = [], spikes = [], doors = [];
+  const spawnX = Math.min(90, Math.max(40, docW * 0.1));      // titik lantai kiri lama (dipakai main.js versi sekarang)
+
+  const cardR = cards.map((c, i) => { const r = R(c); plats.push({ id: 'card' + i, type: 'card', i, ...r }); return r; });
+  document.querySelectorAll('.social-icon').forEach((el, k) => plats.push({ id: 'img' + k, type: 'img', ...R(el) }));   // setiap gambar = pijakan
+
+  let prof = null, profBox = null;
+  const pe = document.querySelector('.profile-picture');
+  if (pe) {                                                    // lingkaran -> tutup datar selebar 62% di puncaknya
+    const r = R(pe), cx = (r.l + r.r) / 2, hw = (r.r - r.l) * 0.31; profBox = r;
+    prof = { id: 'prof', type: 'prof', l: cx - hw, r: cx + hw, t: r.t + 2, b: r.b, cx };
+    plats.push(prof);
+  }
+
+  /* ----- ledge awal + pintu kiri atas (mode terang: karakter muncul membelakangi pintu ini) ----- */
+  const sl = 16;
+  let sr = sl + Math.max(96, Math.min(190, docW * 0.24));
+  if (profBox && profBox.t < START_TOP + 16 && profBox.b > START_TOP - DOOR_H) sr = Math.min(sr, profBox.l - 10);   // jangan menutupi foto profil
+  sr = Math.max(sr, sl + DOOR_W + 20);
+  plats.push({ id: 'start', type: 'ledge', l: sl, r: sr, t: START_TOP, b: START_TOP + 16 });
+  const dl = sl + 12, startDoor = { id: 'door-top', l: dl, r: dl + DOOR_W, t: START_TOP - DOOR_H, b: START_TOP, cx: dl + DOOR_W / 2, to: null, inner: dark ? 'dark' : 'light' };   // pintu atas: tempat respawn (semua mode), tidak mengganti mode
+
+  /* ----- pintu bawah (kanan bawah): satu-satunya tempat mengganti mode (terang <-> gelap) ----- */
+  const er = docW - 20, toMode = dark ? 'light' : 'dark', exitDoor = { id: 'door-bottom', l: er - DOOR_W, r: er, t: floor - DOOR_H, b: floor, cx: er - DOOR_W / 2, to: toMode, inner: toMode };
+  doors.push(startDoor, exitDoor);
+
+  const top = { x: startDoor.cx, feet: START_TOP, face: 1 };   // respawn SELALU di pintu atas (mode terang maupun gelap)
+  const spawn = { light: top, dark: top };
+
+  let xB = null;
+  if (cardR.length >= 3) {                                     // tangga A (kiri kartu 1) dan B (celah kartu 2-3, atau antar kolom di HP)
+    const c = cardR;
+    const bOnRow = c[2].l > c[1].r - 2;
+    xB = bOnRow ? (c[1].r + c[2].l) / 2 : (c[0].r + c[1].l) / 2;
+    const gap = exitDoor.l - xB;                               // duri lantai: di antara pintu gelap dan tangga B, jauh dari keduanya
+    if (dark && gap > 200) {
+      const fx = xB + gap * 0.5;
+      spikes.push({ l: fx - 22, r: fx + 22, t: floor, h: 18 });
+    }
+  }
+
+  return { sx, sy, vw, vh, docH, docW, floor, spawnX, spawn, doors, plats, cards: plats.filter(p => p.type === 'card'), spikes, prof };
+}
