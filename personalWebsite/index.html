@@ -1,34 +1,49 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta property="og:title" content="Muhammad Agung Fajrin | Personal Website">
-<meta property="og:description" content="Web Developer in Progress — Learn, Build, Grow.">
-<meta property="og:image" content="https://agungfajrin.pages.dev/image/og-preview.jpg">
-<meta property="og:url" content="https://agungfajrin.pages.dev/">
-<meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
-  <meta name="description" content="Temukan media sosial resmi Muhammad Agung Fajrin.">
-  <title>Muhammad Agung Fajrin | Social Links</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Website personal Agung Fajrin.">
+  <title>Agung Fajrin | Personal Website</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <!-- CINEMATIC OPENING -->
+  <section id="limbo-splash" class="limbo-splash" aria-label="Opening">
+    <div class="ls-content">
+
+      <div class="ls-copy">
+        <h1 class="ls-title">Nothing too fancy.</h1>
+        <p class="ls-name">Agung Fajrin</p>
+        <span class="ls-rule"></span>
+      </div>
+
+      <div class="ls-photo">
+        <img src="image/profil.jpg" alt="Agung Fajrin">
+      </div>
+
+    </div>
+  </section>
+
   <main class="page">
+
     <header class="intro">
-  <div class="profile-picture">
-    <img src="image/profil.jpg" alt="Foto Profil">
-  </div>
+      <div class="profile-picture">
+        <img src="image/profil.jpg" alt="Foto Profil">
+      </div>
+      <h1 class="profile-title">MY PROFILE</h1>
+      <p>Welcome to my personal space.</p>
+    </header>
 
-  <h1 class="profile-title">MY PROFILE</h1>
+    <section class="social-list" aria-label="Media sosial Agung Fajrin">
 
-  <p>Welcome to my personal space.</p>
-</header>
-
-    <section class="social-list" aria-label="Media sosial Muhammad Agung Fajrin">
       <article class="social-card instagram">
         <div class="social-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" role="img">
@@ -39,9 +54,9 @@
         </div>
         <div class="social-info">
           <span class="social-type">INSTAGRAM</span>
-          <h2>thisdontsshowpast</h2>
+          <h2>thisdontshowpast</h2>
         </div>
-        <a class="follow-link" href="https://www.instagram.com/thisdontsshowpast/" target="_blank" rel="noopener noreferrer">
+        <a class="follow-link" href="https://www.instagram.com/thisdontshowpast/" target="_blank" rel="noopener noreferrer">
           FOLLOW <span aria-hidden="true">↗</span>
         </a>
       </article>
@@ -76,61 +91,63 @@
         </a>
       </article>
 
-      <!-- MOBILE LEGENDS -->
-<article class="social-card mobile-legends">
+      <article class="social-card mobile-legends">
+        <div class="social-icon">
+          <img src="image/ml-icon.png" alt="Mobile Legends">
+        </div>
+        <div class="social-info">
+          <span class="social-type">MOBILE LEGENDS</span>
+          <h2>Sir Arin Account ML</h2>
+        </div>
+        <a class="follow-link" href="ml.html" target="_blank" rel="noopener noreferrer">
+          PROFILE <span aria-hidden="true">↗</span>
+        </a>
+      </article>
 
-  <div class="social-icon">
-    <img src="image/ml-icon.png" alt="Mobile Legends">
-  </div>
-
-  <div class="social-info">
-    <span class="social-type">MOBILE LEGENDS</span>
-    <h2>Sir Arin Account ML</h2>
-  </div>
-
-  <a class="follow-link"
-     href="ml.html"
-     target="_blank"
-     rel="noopener noreferrer">
-    PROFILE <span>↗</span>
-  </a>
-
-</article>
     </section>
 
-<div class="share-website">
-  <button id="copy-link-button" type="button">
-    COPY WEBSITE LINK ↗
-  </button>
-  <p id="copy-message"></p>
-</div>
-   <footer class="main-footer">
-  <div class="footer-line"></div>
+    <div class="share-website">
+      <button id="copy-link-button" type="button">COPY WEBSITE LINK ↗</button>
+      <p id="copy-message"></p>
+    </div>
 
-  <p>© <strong>MUHAMMAD AGUNG FAJRIN</strong></p>
+    <footer class="main-footer">
+      <div class="footer-line"></div>
+      <p>© <strong>MUHAMMAD AGUNG FAJRIN</strong></p>
+      <span class="footer-caption">poet from cikarang~Indonesia</span>
+    </footer>
 
-  <span class="footer-caption">
-    poet from cikarang~Indonesia
-  </span>
-</footer>
   </main>
+
   <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
+    const copyButton = document.getElementById("copy-link-button");
+    const copyMessage = document.getElementById("copy-message");
+
+    copyButton.addEventListener("click", async function () {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        copyMessage.textContent = "Website link berhasil disalin!";
+        copyButton.textContent = "LINK COPIED ✓";
+      } catch (error) {
+        copyMessage.textContent = "Gagal menyalin. Silakan salin alamat website secara manual.";
+      }
+    });
   </script>
-  <script>
-  const copyButton = document.getElementById("copy-link-button");
-  const copyMessage = document.getElementById("copy-message");
 
-  copyButton.addEventListener("click", async function () {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-
-      copyMessage.textContent = "Website link berhasil disalin!";
-      copyButton.textContent = "LINK COPIED ✓";
-    } catch (error) {
-      copyMessage.textContent = "Gagal menyalin. Silakan salin alamat website secara manual.";
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.webgpu.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.tsl.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+      "@dimforge/rapier2d-compat": "https://esm.sh/@dimforge/rapier2d-compat@0.14.0",
+      "howler": "https://esm.sh/howler@2.2.4"
     }
-  });
-</script>
+  }
+  </script>
+
+  <script type="module" src="src/main.js"></script>
+
 </body>
 </html>
