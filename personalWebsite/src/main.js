@@ -25,7 +25,7 @@ const names = cards.map(c => (c.querySelector('.social-type') || {}).textContent
 const coarse = matchMedia('(pointer:coarse)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STEP = 1 / 60, WALK = 205, RUN = 330, GRAV = 2230, JUMP = 840;
-const SPLASH_MIN = 1.7, INTRO_Z = 3.2, ZOOM_T = reduce ? 0.05 : 1.9, TRANS_T = 1.6;
+const INTRO_Z = 3.2, ZOOM_T = reduce ? 0.05 : 1.9, TRANS_T = 1.6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -41,10 +41,11 @@ const input = createInput({
   isMuted: () => audio.muted, onMute: () => audio.toggleMute(), onGesture: () => audio.start(), onReset: () => letters && letters.reset(),
 });
 
-function hideSplash() {                                   // splash tampil minimal SPLASH_MIN detik sejak halaman dibuka
+function hideSplash() {
   if (!splash || !splash.isConnected || splash.classList.contains('hide')) return;
-  const wait = Math.max(0, SPLASH_MIN * 1000 - performance.now());
-  setTimeout(() => { splash.classList.add('hide'); setTimeout(() => splash.remove(), 900); }, wait);
+
+  splash.classList.add('hide');
+  setTimeout(() => splash.remove(), 900);
 }
 function endIntroDom() {
   root.classList.remove('limbo-intro'); veil.remove(); tapEl.remove();
@@ -74,7 +75,7 @@ async function run(renderer) {
     moved: false, moveT: 0, relayout: false, settle: 2, x: 0, feet: 0, landV: 0, lx: 0, ly: 0, glow: [0, 0, 0, 0], support: null, supType: null, cp: { x: 0, feet: 0 },
     dead: 0, respawned: true, goal: false, msgT: 0, rp: { x: 0, feet: 0 }, supMoving: false, immune: 0,
     // alur pembuka & mode
-    phase: 'tap', introE: 0, splashGone: false, tapAt: Infinity, front: true, F: { x: 0, y: 0 },
+    phase: 'tap', introE: 0, front: true, F: { x: 0, y: 0 },
     mode: 'light', darkV: 1, nearDoor: null, trans: null, hidden: false, visitedDark: false, snapScroll: false };
   let nowT = 0;
 
@@ -111,8 +112,31 @@ async function run(renderer) {
     dark.position.set(w / 2, h / 2, 300); dark.scale.set(w * 3, h * 3, 1);      // lebih lebar dari layar: tetap menutup saat kamera di-zoom
     baseR = clamp(Math.min(w, h) * 0.42, 170, 290);
     if (!fromEvent) return;
-    if (S.phase !== 'play') finishIntro();                           // layar berubah ukuran saat pembuka: langsung ke permainan
-    clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout = true; }, 250);   // tata letak berubah -> huruf & pemain kembali ke awal
+
+// Rotasi HP saat opening tidak boleh memaksa masuk ke permainan.
+if (S.phase === 'tap' && S.init) {
+  M = world();
+
+  const sp = M.spawn.light;
+
+  S.F = {
+    x: sp.x - M.sx,
+    y: sp.feet - HEIGHT_PX * 0.5 - M.sy
+  };
+
+  if (page) {
+    const pr = page.getBoundingClientRect();
+    page.style.transformOrigin =
+      `${S.F.x - pr.left}px ${S.F.y - pr.top}px`;
+  }
+
+  return;
+}
+
+// Jika sedang zoom, biarkan animasi menyelesaikan transisinya.
+if (S.phase !== 'play') return;
+
+clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout = true; }, 250);   // tata letak berubah -> huruf & pemain kembali ke awal
   }
   addEventListener('resize', () => resize(true)); resize(false);
 
@@ -136,11 +160,21 @@ async function run(renderer) {
 
   /* ----- alur pembuka ----- */
   function beginZoom(e) {
-    if (S.phase !== 'tap' || nowT < S.tapAt) return;
-    if (e && e.type === 'keydown' && (e.repeat || e.metaKey || e.ctrlKey || e.altKey)) return;
-    S.phase = 'zoom'; S.introE = 0; tapEl.classList.remove('show');
-    audio.start(); audio.play('open', { vol: 0.7 });
-  }
+  if (S.phase !== 'tap') return;
+
+  if (e && e.type === 'keydown' &&
+      (e.repeat || e.metaKey || e.ctrlKey || e.altKey)) return;
+
+  hideSplash();
+
+  S.phase = 'zoom';
+  S.introE = 0;
+
+  tapEl.classList.remove('show');
+
+  audio.start();
+  audio.play('open', { vol: 0.7 });
+}
   addEventListener('pointerdown', beginZoom); addEventListener('keydown', beginZoom);
 
   function finishIntro() {
@@ -151,10 +185,18 @@ async function run(renderer) {
   }
 
   function intro(dt) {
-    if (!S.splashGone && nowT >= SPLASH_MIN) { S.splashGone = true; hideSplash(); S.tapAt = nowT + 0.7; }
-    if (S.phase === 'tap' && nowT >= S.tapAt) tapEl.classList.add('show');
-    if (S.phase === 'zoom') { S.introE += dt; if (S.introE >= ZOOM_T) finishIntro(); }
+  if (S.phase === 'tap') {
+    tapEl.classList.add('show');
   }
+
+  if (S.phase === 'zoom') {
+    S.introE += dt;
+
+    if (S.introE >= ZOOM_T) {
+      finishIntro();
+    }
+  }
+}
 
   /* Zoom pembuka: halaman (CSS) dan kamera (three.js) memakai transformasi yang sama,
      layar = (p - F) * Z + F + T, sehingga karakter, pintu dan halaman tetap menyatu selama zoom-out. */
