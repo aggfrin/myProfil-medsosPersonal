@@ -16,6 +16,7 @@ import { createAudio } from './audio.js';
 import { createInput } from './input.js';
 import { collectWorld, DOOR_W, DOOR_H } from './world.js';
 import { createLetters } from './letters.js';
+import { createAtmosphere } from './atmosphere.js';
 
 const root = document.documentElement;
 root.classList.add('limbo-boot', 'limbo-intro');
@@ -24,8 +25,8 @@ const cards = [...document.querySelectorAll('.social-card')];
 const names = cards.map(c => (c.querySelector('.social-type') || {}).textContent || 'LINK');
 const coarse = matchMedia('(pointer:coarse)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const STEP = 1 / 60, WALK = 205, RUN = 330, GRAV = 2230, JUMP = 840;
-const INTRO_Z = 3.2, ZOOM_T = reduce ? 0.05 : 1.9, TRANS_T = 1.6;
+const STEP = 1 / 60, WALK = 125, RUN = 245, GRAV = 2230, JUMP = 840;
+const INTRO_Z = 3.6, ZOOM_T = reduce ? 0.05 : 1.9, TRANS_T = 1.6;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -36,6 +37,7 @@ const splash = document.getElementById('limbo-splash');
 const veil = mk('limbo-veil'), fadeEl = mk('limbo-fade'), tapEl = mk('limbo-tap', 'TAP DISINI');
 
 const audio = createAudio();
+audio.start();   // suara aktif sejak website berjalan: dibuat & diantrekan sekarang, berbunyi begitu browser mengizinkan (otomatis atau saat interaksi pertama)
 let letters = null;
 const input = createInput({
   isMuted: () => audio.muted, onMute: () => audio.toggleMute(), onGesture: () => audio.start(), onReset: () => letters && letters.reset(),
@@ -71,7 +73,7 @@ async function run(renderer) {
   const cv = renderer.domElement; cv.className = 'limbo-canvas'; document.body.appendChild(cv);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0);
 
-  const S = { init: false, vx: 0, vy: 0, grounded: false, ax: 0, coyote: 0, buf: 0, drop: 0, face: 1, near: -1,
+  const S = { atmV: 0, init: false, vx: 0, vy: 0, grounded: false, ax: 0, coyote: 0, buf: 0, drop: 0, face: 1, near: -1,
     moved: false, moveT: 0, relayout: false, settle: 2, x: 0, feet: 0, landV: 0, lx: 0, ly: 0, glow: [0, 0, 0, 0], support: null, supType: null, cp: { x: 0, feet: 0 },
     dead: 0, respawned: true, goal: false, msgT: 0, rp: { x: 0, feet: 0 }, supMoving: false, immune: 0,
     // alur pembuka & mode
@@ -96,21 +98,24 @@ async function run(renderer) {
   } });
   scene.add(ch.holder);
   console.info('[limbo] karakter:', ch.kind);
+  const atm = createAtmosphere();                                    // mode atmosfer: latar parallax berlapis + kabut + debu + vignette + grain
+  const blackMat = new THREE.MeshBasicNodeMaterial({ color: 0x000000 });   // siluet hitam pekat untuk rintangan di mode atmosfer
 
   const shadow = glowMaterial([0, 0, 0], 1.4, true), shadowQ = quad(shadow.material, 1, -20);
-  const floorQ = quad(new THREE.MeshBasicNodeMaterial({ color: 0x050607 }), 1, -30);
+  const floorMat = new THREE.MeshBasicNodeMaterial({ color: 0x050607 }), floorQ = quad(floorMat, 1, -30);
   const crateMat = silhouette(0x1a120b, 0.8), crateMeshes = [];
   const ledgeMat = silhouette(0x1d140d, 1), ledgeM = new Map(), spikeQ = [];
   const doorInner = { light: [0.93, 0.91, 0.84], dark: [0.006, 0.008, 0.012] };   // di balik pintu: terang / gelap
   const doorQ = new Map(), doorOpen = {};
   const dark = quad(blackoutMaterial(), 20, 300);
-  const flies = [0, 1, 2, 3, 4].map(() => { const g = glowMaterial([1, 0.86, 0.55], 2.0); return { ...g, q: quad(g.material, 21, 310) }; });
+  const flies = [0, 1, 2, 3, 4].map(() => { const g = glowMaterial([0.86, 0.88, 0.9], 2.0); return { ...g, q: quad(g.material, 21, 310) }; });
 
   let M = null, resizeT = 0, baseR = 220;
   function resize(fromEvent) {
     const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
     dark.position.set(w / 2, h / 2, 300); dark.scale.set(w * 3, h * 3, 1);      // lebih lebar dari layar: tetap menutup saat kamera di-zoom
     baseR = clamp(Math.min(w, h) * 0.42, 170, 290);
+    atm.resize(w, h);
     if (!fromEvent) return;
 
 // Rotasi HP saat opening tidak boleh memaksa masuk ke permainan.
@@ -142,7 +147,7 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
 
   const world = () => collectWorld({ cards, vw: cv.clientWidth, vh: cv.clientHeight, t: nowT, dark: S.mode === 'dark' });
   const resetCrates = () => phys.crates.forEach((c, i) => {        // peti kembali ke lantai kiri (lantai berpindah saat tata letak berganti)
-    c.b.setTranslation({ x: (M.spawnX + [75, 132][i]) / PPU, y: -M.floor / PPU + c.size / 2 / PPU + 0.03 }, true); c.b.setLinvel({ x: 0, y: 0 }, true);
+    c.b.setTranslation({ x: (M.spawnX + [60, 105][i]) / PPU, y: -M.floor / PPU + c.size / 2 / PPU + 0.03 }, true); c.b.setLinvel({ x: 0, y: 0 }, true);
   });
   const place = sp => { phys.teleport(sp.x / PPU, -sp.feet / PPU + HALF); S.vx = S.vy = 0; S.x = sp.x; S.feet = sp.feet; if (sp.face) S.face = sp.face; };
 
@@ -150,7 +155,7 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
     root.classList.add('limbo-on'); root.classList.remove('limbo-dark'); window.scrollTo(0, 0);   // mulai di mode terang (tata letak asli)...
     M = world();                                                    // ...lalu ukur ulang sebelum menaruh pemain
     const sp = M.spawn.light; place(sp);
-    (M.docW >= 700 ? [[M.spawnX + 75, 54], [M.spawnX + 132, 40]] : []).forEach(([x, s]) => { phys.addCrate(x, -M.floor / PPU + s / 2 / PPU + 0.03, s); });
+    (M.docW >= 700 ? [[M.spawnX + 60, 39], [M.spawnX + 105, 29]] : []).forEach(([x, s]) => { phys.addCrate(x, -M.floor / PPU + s / 2 / PPU + 0.03, s); });
     phys.crates.forEach(() => { const m = new THREE.Mesh(box, crateMat); m.renderOrder = 3; scene.add(m); crateMeshes.push(m); });
     S.cp = { x: sp.x, feet: sp.feet }; S.lx = sp.x; S.ly = sp.feet - 40; S.init = true;
     S.F = { x: sp.x - M.sx, y: sp.feet - HEIGHT_PX * 0.5 - M.sy };   // titik fokus zoom = tengah badan karakter (koordinat viewport)
@@ -221,7 +226,7 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
       doorOpen[T.from] = smooth(0, 0.35, T.t);
       S.hidden = T.t > 0.45;
       if (T.t >= 0.85) {                                             // layar hitam penuh: ganti mode & pindahkan pemain
-        T.switched = true; S.mode = T.to; S.darkV = T.to === 'dark' ? 1 : 0; S.visitedDark ||= T.to === 'dark';
+        T.switched = true; S.mode = T.to; S.atmV = T.to === 'dark' ? 1 : 0; S.darkV = 0; S.visitedDark ||= T.to === 'dark';
         root.classList.toggle('limbo-dark', T.to === 'dark');          // ganti tata letak: asli (terang) <-> lebar dengan rintangan (gelap)
         if (T.to === 'dark') letters.build(); else letters.unbuild();   // huruf fisika hanya di mode gelap
         M = world(); resetCrates();
@@ -276,6 +281,12 @@ function openCard(i) {
 
   window.open(a.href, '_blank', 'noopener');
 }
+  /* mati kena duri: karakter ambruk, layar meredup, lalu kembali ke checkpoint (pintu atas) */
+  function die() {
+    if (S.dead > 0) return;
+    S.dead = 1.1; S.respawned = false; S.rp = { x: S.cp.x, feet: S.cp.feet };
+    S.vx = S.vy = 0; audio.play('land', { vol: 0.8, rate: 0.7 });
+  }
   function simulate(dt) {
     const raw = input.read(), I = S.phase !== 'play' || S.trans ? NO_INPUT : raw;
     if (S.dead > 0) {                                               // mati: lentera padam / layar meredup, lalu kembali ke checkpoint
@@ -348,10 +359,11 @@ function openCard(i) {
       veil.style.opacity = (1 - smooth(0.2, 0.8, e)).toFixed(3);
       U.radius.value = lerp(110, baseR, e);
     } else {
-      S.darkV = lerp(S.darkV, S.mode === 'dark' ? 1 : 0, 1 - Math.exp(-dt * 6)); U.radius.value = baseR;
+      S.darkV = lerp(S.darkV, 0, 1 - Math.exp(-dt * 6)); U.radius.value = baseR;                      // lentera/blackout lama tidak dipakai lagi
+      S.atmV = lerp(S.atmV, S.mode === 'dark' ? 1 : 0, 1 - Math.exp(-dt * 6));
     }
     U.dark.value = S.darkV;
-    const dv = S.darkV;
+    const dv = S.darkV, av = S.atmV, atmOn = av > 0.5;               // atmOn: mode atmosfer aktif
 
     let push = false;                                               // mendorong peti: bergerak ke arah peti yang menempel di badan
     if (S.grounded && Math.abs(S.ax) > 0.3) for (const c of phys.crates) {
@@ -376,8 +388,11 @@ function openCard(i) {
 
     let g = M.floor; for (const q of M.plats) if (q.type !== 'img' && S.x > q.l && S.x < q.r && q.t >= S.feet - 3 && q.t < g) g = q.t;
     const sk = clamp(1 - Math.max(0, g - S.feet) / 240, 0.15, 1);
-    shadowQ.position.set(X(S.x), Y(g) - 1, -20); shadowQ.scale.set(46 * sk, 12 * sk, 1); shadow.strength.value = S.hidden ? 0 : 0.6 * sk;
-    floorQ.position.set(X(M.docW / 2), Y(M.floor) - 4, -30); floorQ.scale.set(M.docW, 8, 1);
+    shadowQ.position.set(X(S.x), Y(g) - 1, -20); shadowQ.scale.set(33 * sk, 9 * sk, 1); shadow.strength.value = S.hidden ? 0 : 0.6 * sk;
+    {                                                               // tanah: garis tipis di mode terang, massa hitam pekat di mode atmosfer
+      const fh = atmOn ? 700 : 8; floorQ.position.set(X(M.docW / 2), Y(M.floor) - fh / 2, -30); floorQ.scale.set(M.docW, fh, 1);
+      floorMat.color.setHex(atmOn ? 0x000000 : 0x050607);
+    }
 
 
     for (const o of doorQ.values()) o.q.visible = false;
@@ -389,6 +404,7 @@ function openCard(i) {
     for (const m of ledgeM.values()) m.visible = false;
     for (const p of M.plats) if (p.type === 'ledge') {                // ledge (papan kayu 3D), termasuk ledge awal di kiri atas
       let m = ledgeM.get(p.id); if (!m) { m = new THREE.Mesh(box, ledgeMat); m.renderOrder = 3; scene.add(m); ledgeM.set(p.id, m); }
+      if (m.material !== (atmOn ? blackMat : ledgeMat)) m.material = atmOn ? blackMat : ledgeMat;
       m.visible = true; m.position.set(X((p.l + p.r) / 2), Y(p.t + 8), 0); m.scale.set(p.r - p.l, 16, 36);
     }
     spikeQ.forEach((q, i) => { q.visible = i < M.spikes.length; });
@@ -396,6 +412,7 @@ function openCard(i) {
       if (!spikeQ[i]) spikeQ[i] = quad(spikeMaterial(Math.max(2, Math.round((sp.r - sp.l) / 11))), 4, -4);
       spikeQ[i].visible = true; spikeQ[i].position.set(X((sp.l + sp.r) / 2), Y(sp.t - sp.h / 2), -4); spikeQ[i].scale.set(sp.r - sp.l, sp.h, 1);
     });
+    crateMeshes.forEach(cm => { const mt = atmOn ? blackMat : crateMat; if (cm.material !== mt) cm.material = mt; });
     phys.crates.forEach((c, i) => { const p = c.b.translation(); crateMeshes[i].position.set(X(p.x * PPU), Y(-p.y * PPU), 0); crateMeshes[i].scale.set(c.size, c.size, c.size * 0.7); });
 
     M.cards.forEach((q, i) => {
@@ -404,21 +421,26 @@ function openCard(i) {
     });
     const beacons = [...M.cards.map(q => ({ cx: (q.l + q.r) / 2, t: q.t })), ...(M.prof ? [{ cx: M.prof.cx, t: M.prof.t }] : [])];
     flies.forEach((f, i) => {                                         // kunang-kunang penunjuk (hanya terasa di mode gelap)
-      const b = beacons[i]; if (!b || dv < 0.02) { f.q.visible = false; return; } f.q.visible = true;
+      const b = beacons[i]; if (!b || av < 0.02) { f.q.visible = false; return; } f.q.visible = true;
       const near = S.near === i; f.q.position.set(X(b.cx), Y(b.t) + 30 + Math.sin(t * 1.6 + i * 1.7) * 7, 310);
-      f.q.scale.setScalar(near ? 54 : i === 4 ? 44 : 34); f.strength.value = (0.5 + 0.35 * Math.sin(t * 2.3 + i * 2.1) + (near ? 0.2 : 0)) * dv;
+      f.q.scale.setScalar(near ? 54 : i === 4 ? 44 : 34); f.strength.value = (0.5 + 0.35 * Math.sin(t * 2.3 + i * 2.1) + (near ? 0.2 : 0)) * av * 0.8;
     });
 
+    /* mode atmosfer: kartu terdekat menyala, karakter hitam pekat bermata menyala, lalu latar & efek digambar */
+    cards.forEach((c, i) => c.classList.toggle('limbo-near', atmOn && S.near === i));
+    ch.setPure(atmOn);
+    // mata: hanya bola mata putih solid milik karakter (tanpa halo), jadi cahaya tidak melebihi bulatan matanya
+    if (root.classList.contains('limbo-dark')) atm.draw(t, dt, sy, S.x, M.docW);
     S.msgT = Math.max(0, S.msgT - dt);
     if (S.moved) S.moveT += dt;
     S.darkT = S.mode === 'dark' && S.phase === 'play' ? (S.darkT || 0) + dt : 0;
-    const doorHint = d => d.to === 'dark' ? (coarse ? 'MASUK · MODE GELAP' : 'ENTER · MASUK MODE GELAP') : (coarse ? 'MASUK · KEMBALI KE MODE TERANG' : 'ENTER · KEMBALI KE MODE TERANG');
+    const doorHint = d => d.to === 'dark' ? (coarse ? 'MASUK · MODE ATMOSFER' : 'ENTER · MASUK MODE ATMOSFER') : (coarse ? 'MASUK · KEMBALI KE MODE TERANG' : 'ENTER · KEMBALI KE MODE TERANG');
     input.setHud(S.phase !== 'play' || S.trans || S.dead > 0 ? ''
       : S.msgT > 0 ? '✦ PUNCAK PROFIL! TEKAN R UNTUK MERAPIKAN TEKS ✦'
       : S.near >= 0 ? `ENTER · BUKA ${names[S.near]}`
       : S.nearDoor ? doorHint(S.nearDoor)
       : !S.moved ? (coarse ? 'GESER ANALOG · LOMPAT · MASUK PINTU' : 'A D JALAN · SHIFT LARI · SPASI LOMPAT · S TURUN · ENTER BUKA / MASUK')
-      : !S.visitedDark && S.mode === 'light' && S.moveT > 3 && S.moveT < 10 ? 'PINTU DI POJOK KANAN BAWAH → MODE GELAP'
+      : !S.visitedDark && S.mode === 'light' && S.moveT > 3 && S.moveT < 10 ? 'PINTU DI POJOK KANAN BAWAH → MODE ATMOSFER'
       : S.mode === 'dark' && S.darkT > 2 && S.darkT < 8 ? 'PINTU DI KANAN BAWAH → KEMBALI KE MODE TERANG'
       : S.mode === 'dark' && letters.free > 15 ? 'TEKAN R / RAPIKAN TEKS UNTUK MERAPIKAN' : '');
     input.setReady(S.near >= 0 || !!S.nearDoor);
