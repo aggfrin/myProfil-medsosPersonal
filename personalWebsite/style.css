@@ -1157,3 +1157,41 @@ html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya be
   visibility: visible !important;
   z-index: 10005 !important;
 }
+/* =====================================================================================
+   MODE ATMOSFER (pengganti mode gelap): siluet hitam pekat di depan, abu-abu berlapis di belakang.
+   Semua aturan di bawah HANYA berlaku di html.limbo-dark — mode terang tidak tersentuh.
+   ===================================================================================== */
+#limbo-bg, #limbo-fx { display: none; position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#limbo-bg { z-index: -1; }
+#limbo-fx { z-index: 9998; }                                   /* di atas kanvas karakter: kabut depan, debu, vignette, grain */
+html.limbo-dark #limbo-bg, html.limbo-dark #limbo-fx { display: block; }
+#limbo-fx > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fx-vig { background: radial-gradient(ellipse 80% 75% at 50% 46%, transparent 38%, rgba(0,0,0,.42) 68%, rgba(0,0,0,.9) 100%); }
+.fx-grain { background-size: 192px 192px; opacity: .55; }
+
+html.limbo-dark { background: #000; --ink: #dfe2e4; --muted: #a2a6a9; --paper: #000; --card: #000; --sage: #9a9ea1; --sage-dark: #b7babd; --shadow: none; }
+html.limbo-dark body { background: transparent; color: var(--ink); }
+
+/* teks bebas di atas langit abu-abu: terang + bayangan tipis supaya tetap terbaca */
+html.limbo-dark .profile-title { color: #e8eaeb; }
+html.limbo-dark .intro p { color: #c3c6c8; }
+html.limbo-dark .main-footer p { color: #b4b7ba; }
+html.limbo-dark .main-footer strong { color: #e6e8e9; }
+html.limbo-dark .footer-caption { color: #9ea2a5; }
+html.limbo-dark .profile-title, html.limbo-dark .intro p, html.limbo-dark .main-footer p,
+html.limbo-dark .footer-caption, html.limbo-dark #copy-message { text-shadow: 0 0 10px rgba(0,0,0,.75), 0 1px 2px rgba(0,0,0,.6); }
+html.limbo-dark .footer-line { background: #8b8f92; }
+html.limbo-dark #copy-link-button { border-color: #c9ccce; color: #d5d8da; }
+html.limbo-dark #copy-link-button:hover { background: #d5d8da; color: #000; }
+html.limbo-dark #copy-message { color: #d5d8da; }
+
+/* kartu = siluet hitam pekat tanpa tekstur; ikon & teks abu-abu terang */
+html.limbo-dark .social-card { background: #000; border-color: transparent; box-shadow: none; --accent: #a8abae; --tint: #000; }
+html.limbo-dark .social-card:hover { border-color: transparent; box-shadow: none; }
+html.limbo-dark .social-card.limbo-near, html.limbo-dark .social-card.limbo-hit { box-shadow: 0 0 0 2px #dfe2e4, 0 0 34px rgba(255,255,255,.2); }
+html.limbo-dark .social-icon { background: #000; color: #b2b5b8; }
+html.limbo-dark .social-type { color: #9a9ea1; }
+html.limbo-dark .social-info h2 { color: #dfe2e4; }
+html.limbo-dark .follow-link { background: #000; color: #d5d8da; box-shadow: inset 0 0 0 1px #6f7376; }
+html.limbo-dark .profile-picture { background: #000; box-shadow: none; }
+html.limbo-dark .profile-picture img, html.limbo-dark .mobile-legends .social-icon img { filter: grayscale(1) contrast(1.12) brightness(.85); }
