@@ -59,7 +59,7 @@ export function ladderMaterial() {
 export function spikeMaterial(n) {
   const v = uv().y, tri = float(1).sub(abs(fract(uv().x.mul(n)).mul(2.0).sub(1.0)));
   const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  material.fragmentNode = vec4(vec3(0.01, 0.012, 0.016), step(v, tri.mul(0.98)));
+  material.fragmentNode = vec4(vec3(0.0, 0.0, 0.0), step(v, tri.mul(0.98)));
   return material;
 }
 
