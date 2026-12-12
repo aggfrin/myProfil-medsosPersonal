@@ -11,6 +11,7 @@ const RUN0 = 130, RUN1 = 245;                                 // kecepatan (px/d
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const kfv = (tab, k) => { const n = tab.length - 1, x = clamp(k, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return lerp(tab[i], tab[i + 1], f * f * (3 - 2 * f)); };   // interpolasi keyframe halus
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 /* Ukuran (satuan model; kaki menapak di y = 0, depan = +x). Pinggul saat berdiri tegak = REST_Y. */
@@ -173,8 +174,8 @@ export async function createCharacter({ heightPx, onStep }) {
   function update(dt, s) {                        // s: {state, vx, vy, face, grounded, landV, yaw?, push, brake, dead}
     dt = Math.min(dt, 0.05); st.t += dt; const t = st.t;
     const speed = Math.abs(s.vx), run = clamp((speed - RUN0) / (RUN1 - RUN0), 0, 1);
-    const dead = !!s.dead, air = s.state === 'air' && !dead, walking = s.state === 'walk' && !dead, push = !!s.push && walking;
-    const brake = s.brake && !air && !dead && !walking ? clamp(speed / 260, 0, 1) : 0;
+    const dead = !!s.dead, climb = s.state === 'climb' && !!s.climb && !dead, air = s.state === 'air' && !dead, walking = s.state === 'walk' && !dead, push = !!s.push && walking;
+    const brake = s.brake && !air && !climb && !dead && !walking ? clamp(speed / 260, 0, 1) : 0;
 
     /* arah hadap: kartu datar "berputar" (scale.x = sin(yaw)); pandangan depan/belakang = siluet menyempit */
     const targetYaw = s.yaw != null ? s.yaw : s.face * Math.PI / 2, yawErr = targetYaw - st.yaw;
@@ -188,11 +189,12 @@ export async function createCharacter({ heightPx, onStep }) {
     const sy = air ? 1 + clamp(Math.abs(s.vy) / 7000, 0, 0.08) : 1; holder.scale.set(S / sy, S * sy, S);
 
     /* mendarat: lutut menekuk cepat seperti pegas, lalu memantul sedikit saat bangun */
-    if (air) { st.tAir += dt; st.sq = 0; st.sqv = 0; } else st.tAir = 0;
-    if (st.wasAir && !air && !dead) { const imp = clamp(Math.abs(s.landV || 0) / 650, 0.12, 1) * lerp(1, 0.55, run); st.sq = imp * (0.75 + 0.2 * wary); st.sqv = imp * 9; }
-    st.wasAir = air;
+    const flying = air || climb;
+    if (flying) { st.tAir += dt; st.sq = 0; st.sqv = 0; } else st.tAir = 0;
+    if (st.wasAir && !flying && !dead) { const imp = clamp(Math.abs(s.landV || 0) / 650, 0.12, 1) * lerp(1, 0.55, run); st.sq = imp * (0.75 + 0.2 * wary); st.sqv = imp * 9; }
+    st.wasAir = flying;
     st.sqv += (-(380 - 90 * wary) * st.sq - (20 - 2 * wary) * st.sqv) * dt; st.sq = clamp(st.sq + st.sqv * dt, -0.14, 1.1); const sq = st.sq;
-    st.airW += ((air ? 1 : 0) - st.airW) * Math.min(1, dt * 14);
+    st.airW += ((climb ? 1 - sstep(0.72, 0.95, s.climb.phase === 'pull' ? s.climb.k : 0) : air ? 1 : 0) - st.airW) * Math.min(1, dt * 14);   // saat memanjat pinggul bebas, lalu kembali menapak di akhir tarikan
 
     /* fase langkah: panjang siklus mengikuti ukuran tubuh supaya kaki tidak meluncur di lantai */
     const stridePx = S * lerp(5.0, 7.0, run) * (push ? 0.75 : 1);
@@ -204,7 +206,7 @@ export async function createCharacter({ heightPx, onStep }) {
     const acc = (speed - st.pSpeed) / Math.max(dt, 1e-3); st.pSpeed = speed; st.acc += (acc - st.acc) * Math.min(1, dt * 10);
 
     /* menoleh & berkedip saat diam */
-    const idle = !air && !walking && !dead;
+    const idle = !air && !climb && !walking && !dead;
     if (idle) {
       st.idleT += dt;
       if (st.look.t <= 0 && st.idleT > st.nextLook) {
@@ -231,6 +233,21 @@ export async function createCharacter({ heightPx, onStep }) {
       A.L = { ar: 0.5, fo: -0.1, hn: 0.2, th: -1.15, sh: 2.0, pt: 0.5 };
       A.R = { ar: 0.2, fo: -0.2, hn: 0.3, th: -0.9, sh: 1.85, pt: 0.5 };
       Object.assign(T, { rootRx: 0.3, spRx: 0.5, chRx: 0.5, nkRx: 0.3, hdRx: 0.5 });
+    } else if (climb) {                          // MEMANJAT: menggantung di tepi -> menarik badan naik -> berdiri (berat & hati-hati)
+      const C = s.climb, sw = Math.sin(t * 1.9), hs = 0.45 * Math.exp(-2.6 * C.t) * Math.cos(C.t * 7);   // hs: ayunan kaki setelah meraih tepi
+      if (C.phase === 'hang') {
+        A.L = { ar: -3.02 + 0.03 * sw, fo: -0.04, hn: -0.1, th: 0.12 + 0.07 * sw + hs, sh: 0.3 + 0.08 * sw, pt: 0.9 };
+        A.R = { ar: -2.9, fo: -0.08, hn: -0.1, th: -0.05 - 0.06 * sw + hs * 0.6, sh: 0.45 + 0.08 * Math.sin(t * 1.9 + 1), pt: 0.9 };
+        Object.assign(T, { rootRx: 0, spRx: -0.06, chRx: -0.08, nkRx: -0.12, hdRx: -0.2 });
+      } else {
+        const k = C.k;
+        A.L = { ar: kfv([-3.02, -2.5, -1.3, 0.3, 0.25, 0.05], k), fo: kfv([-0.04, -0.7, -1.7, -1.6, -0.6, -0.2], k), hn: -0.1,
+          th: kfv([0.12, -0.15, -1.1, -1.1, -0.6, 0.02], k), sh: kfv([0.3, 0.9, 1.75, 1.5, 0.95, 0.07], k), pt: kfv([0.9, 0.6, 0.2, 0, 0, 0], k) };
+        A.R = { ar: kfv([-2.9, -2.45, -1.15, 0.45, 0.3, 0.02], k), fo: kfv([-0.08, -0.8, -1.75, -1.6, -0.6, -0.2], k), hn: -0.1,
+          th: kfv([-0.05, 0.2, 0.15, -0.5, -0.55, -0.02], k), sh: kfv([0.45, 0.6, 1.0, 1.25, 0.95, 0.07], k), pt: kfv([0.9, 0.85, 0.6, 0, 0, 0], k) };
+        Object.assign(T, { rootRx: kfv([0, 0.02, 0.1, 0.2, 0.15, 0], k), spRx: kfv([-0.06, 0.04, 0.3, 0.45, 0.25, 0.05], k), chRx: kfv([-0.08, 0.04, 0.25, 0.35, 0.2, 0.04], k),
+          nkRx: kfv([-0.12, 0, 0.08, 0.1, 0.12, 0.14], k), hdRx: kfv([-0.2, -0.1, -0.1, -0.05, 0.05, 0.08], k) });
+      }
     } else if (air) {
       const jr = sstep(30, 130, speed);                                          // 0 = lompat diam (dua kaki), 1 = lompat sambil berlari (satu kaki memimpin)
       const tk = s.vy > 0 ? 1 - sstep(0, 0.11, st.tAir) : 0;                     // dorongan lepas landas: kaki tolak lurus, jinjit
@@ -262,7 +279,7 @@ export async function createCharacter({ heightPx, onStep }) {
       A.R = { th: -0.02 - 0.025 * w, sh: 0.07 + 0.03 * w, pt: 0, ar: 0.02 - 0.02 * br, fo: -0.2, hn: -0.08 };
       Object.assign(T, { spRx: 0.05 + 0.012 * br, chRx: 0.04 + 0.01 * br, nkRx: 0.14 + 0.05 * wary, hdRx: 0.08 + 0.015 * Math.sin(t * 0.5) });
     }
-    if (!air && !dead) {                         // jongkok pendaratan + mengerem (telapak rata saat menekuk)
+    if (!air && !climb && !dead) {               // jongkok pendaratan + mengerem (telapak rata saat menekuk)
       for (const n of ['L', 'R']) {
         A[n].th -= 0.85 * sq + 0.22 * brake; A[n].sh += 1.45 * sq + 0.2 * brake; A[n].ar -= 0.5 * sq + 0.2 * brake;
         A[n].pt = lerp(A[n].pt, 0, clamp(sq * 3, 0, 1));
