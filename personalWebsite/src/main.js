@@ -73,7 +73,7 @@ async function run(renderer) {
   const cv = renderer.domElement; cv.className = 'limbo-canvas'; document.body.appendChild(cv);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0);
 
-  const S = { atmV: 0, init: false, vx: 0, vy: 0, grounded: false, ax: 0, coyote: 0, buf: 0, drop: 0, face: 1, near: -1,
+  const S = { atmV: 0, climb: null, noGrab: 0, init: false, vx: 0, vy: 0, grounded: false, ax: 0, coyote: 0, buf: 0, drop: 0, face: 1, near: -1,
     moved: false, moveT: 0, relayout: false, settle: 2, x: 0, feet: 0, landV: 0, lx: 0, ly: 0, glow: [0, 0, 0, 0], support: null, supType: null, cp: { x: 0, feet: 0 },
     dead: 0, respawned: true, goal: false, msgT: 0, rp: { x: 0, feet: 0 }, supMoving: false, immune: 0,
     // alur pembuka & mode
@@ -149,7 +149,7 @@ clearTimeout(resizeT); resizeT = setTimeout(() => { letters.reset(); S.relayout 
   const resetCrates = () => phys.crates.forEach((c, i) => {        // peti kembali ke lantai kiri (lantai berpindah saat tata letak berganti)
     c.b.setTranslation({ x: (M.spawnX + [60, 105][i]) / PPU, y: -M.floor / PPU + c.size / 2 / PPU + 0.03 }, true); c.b.setLinvel({ x: 0, y: 0 }, true);
   });
-  const place = sp => { phys.teleport(sp.x / PPU, -sp.feet / PPU + HALF); S.vx = S.vy = 0; S.x = sp.x; S.feet = sp.feet; if (sp.face) S.face = sp.face; };
+  const place = sp => { S.climb = null; phys.teleport(sp.x / PPU, -sp.feet / PPU + HALF); S.vx = S.vy = 0; S.x = sp.x; S.feet = sp.feet; if (sp.face) S.face = sp.face; };
 
   function init(t) {
     root.classList.add('limbo-on'); root.classList.remove('limbo-dark'); window.scrollTo(0, 0);   // mulai di mode terang (tata letak asli)...
@@ -284,8 +284,51 @@ function openCard(i) {
   /* mati kena duri: karakter ambruk, layar meredup, lalu kembali ke checkpoint (pintu atas) */
   function die() {
     if (S.dead > 0) return;
-    S.dead = 1.1; S.respawned = false; S.rp = { x: S.cp.x, feet: S.cp.feet };
+    S.climb = null; S.dead = 1.1; S.respawned = false; S.rp = { x: S.cp.x, feet: S.cp.feet };
     S.vx = S.vy = 0; audio.play('land', { vol: 0.8, rate: 0.7 });
+  }
+  /* ----- MEMANJAT TEPIAN ala Limbo (mode terang): tangan meraih tepi pijakan di depan -> menggantung -> badan ditarik naik pelan -> berdiri di atasnya.
+     Berlaku untuk semua pijakan: kartu, gambar/ikon, foto profil, tombol, garis, dan setiap kata/huruf. ----- */
+  const HAND = 37, GRAB_T = 0.14, PULL_T = 1.0;                      // HAND: tinggi tangan saat lengan lurus ke atas (px di atas telapak kaki)
+  const eio = x => x * x * (3 - 2 * x);
+  function tryGrab(I) {
+    if (S.mode !== 'light' || S.phase !== 'play' || S.noGrab > 0 || S.grounded || S.vy > 160) return false;
+    if (!(I.jumpHeld || I.ay > 0.4 || I.ax * S.face > 0.2)) return false;   // harus menghadap/menuju tepi atau menahan lompat/atas
+    const f = S.face, hand = S.feet - HAND; let best = null, bd = 99;
+    for (const q of M.plats) {
+      if (q.r - q.l < 5) continue;
+      const edge = f > 0 ? q.l : q.r, dx = (S.x - edge) * f, dy = Math.abs(hand - q.t);   // dx < 0: badan masih di luar tepi (sisi sebelum tepi)
+      if (dx > 3 || dx < -20 || dy > 9 || dy >= bd) continue;
+      best = q; bd = dy;
+    }
+    if (!best) return false;
+    S.climb = { id: best.id, f, phase: 'hang', t: 0, pt: 0, k: 0, x0: S.x, y0: S.feet };
+    S.vx = S.vy = 0; S.buf = 0; S.coyote = 0; audio.play('land', { vol: 0.35, rate: 1.4 });
+    return true;
+  }
+  function climbStep(dt, I) {                                        // true = frame ini dipakai memanjat
+    const C = S.climb, q = M.plats.find(p => p.id === C.id);
+    if (!q) { S.climb = null; S.noGrab = 0.4; return false; }        // tata letak berubah: lepas
+    const f = C.f, edge = f > 0 ? q.l : q.r, top = q.t, xh = edge - f * 7, fh = top + HAND, x1 = edge + f * Math.min(12, (q.r - q.l) / 2);
+    C.t += dt; S.face = f; let x, feet;
+    if (C.phase === 'hang') {                                        // menggantung: tangan di tepi, badan menjuntai
+      const a = eio(clamp(C.t / GRAB_T, 0, 1)); x = lerp(C.x0, xh, a); feet = lerp(C.y0, fh, a); C.k = 0;
+      if (C.t > 0.2) {
+        if (I.jump || I.up || I.ay > 0.6) { C.phase = 'pull'; C.pt = 0; audio.play('ladder', { vol: 0.5, rate: 0.7 }); }   // tarik naik
+        else if (I.ay < -0.6) { S.climb = null; S.noGrab = 0.4; S.vy = 0; return false; }                              // lepas pegangan
+      }
+    } else {                                                         // menarik badan: naik dulu, baru melangkah ke atas pijakan
+      C.pt += dt; const k = clamp(C.pt / PULL_T, 0, 1); C.k = k;
+      feet = lerp(fh, top, eio(k)); x = lerp(xh, x1, eio(clamp((k - 0.35) / 0.57, 0, 1)));
+      if (k >= 1) {                                                  // selesai: berdiri di atas pijakan
+        S.climb = null; S.noGrab = 0.3; S.vx = S.vy = 0; S.grounded = true; audio.play('step', { vol: 0.8, rate: 0.8 });
+        x = x1; feet = top - 0.3;
+      }
+    }
+    phys.teleport(x / PPU, -feet / PPU + HALF); phys.step();
+    S.x = x; S.feet = feet; S.vx = S.vy = 0; if (S.climb) S.grounded = false;
+    S.near = -1; S.support = null; S.supType = null; S.nearDoor = null;
+    return true;
   }
   function simulate(dt) {
     const raw = input.read(), I = S.phase !== 'play' || S.trans ? NO_INPUT : raw;
@@ -295,6 +338,8 @@ function openCard(i) {
       phys.step(); const q = phys.pos(); S.x = q.x * PPU; S.feet = -(q.y - HALF) * PPU; return;
     }
     let p = phys.pos(), x = p.x * PPU, feet = -(p.y - HALF) * PPU;
+    S.noGrab = Math.max(0, S.noGrab - dt);
+    if (S.climb && climbStep(dt, I)) return;
     if (I.act) {
   if (S.near >= 0) {
     openCard(S.near);
@@ -333,6 +378,7 @@ function openCard(i) {
 
     p = phys.pos(); S.x = p.x * PPU; S.feet = -(p.y - HALF) * PPU;
     if (p.y < -(M.floor + 500) / PPU) phys.teleport(S.cp.x / PPU, -S.cp.feet / PPU + HALF);
+    if (!S.grounded) tryGrab(I);                                      // meraih tepi bila tangan sejajar bibir pijakan di depan
     S.near = -1; S.support = null; S.supType = null; S.supMoving = false;
     if (S.grounded) for (const q of M.plats) {
       if (Math.abs(S.feet - q.t) < 5 && S.x > q.l - 4 && S.x < q.r + 4 && q.type !== 'img') { S.support = q.id; S.supType = q.type; S.supMoving = !!q.moving; if (q.type === 'card') S.near = q.i; }
@@ -370,14 +416,14 @@ function openCard(i) {
       const q = c.b.translation(), cy = -q.y * PPU, h = c.size / 2, dx = q.x * PPU - S.x;
       if (Math.sign(dx) === Math.sign(S.ax) && Math.abs(dx) < h + 22 && cy - h < S.feet - 8 && cy + h > S.feet - 36) push = true;
     }
-    const state = !S.grounded ? 'air' : push || Math.abs(S.vx) > 12 ? 'walk' : 'idle';
+    const state = S.climb ? 'climb' : !S.grounded ? 'air' : push || Math.abs(S.vx) > 12 ? 'walk' : 'idle';
     const brake = S.grounded && Math.abs(S.ax) < 0.05 && Math.abs(S.vx) > 40, dying = S.dead > 0 && !S.respawned;
     let yaw = null;
     if (S.phase !== 'play') yaw = e < 0.75 ? 0 : null;              // pembuka: membelakangi pintu, lalu menoleh ke halaman
     if (S.trans) yaw = S.trans.t < 0.85 ? Math.PI : S.trans.t < 1.4 ? 0 : null;   // masuk pintu (membelakangi layar), keluar membelakangi pintu
     ch.holder.visible = !S.hidden;
     ch.holder.position.set(X(S.x), Y(S.feet), 0);
-    ch.update(dt, { state, vx: S.vx, vy: S.vy, face: S.face, grounded: S.grounded, landV: S.landV, yaw, push, brake, dead: dying }); S.landV = 0;
+    ch.update(dt, { state, vx: S.vx, vy: S.vy, face: S.face, grounded: S.grounded, landV: S.landV, yaw, push, brake, dead: dying, climb: S.climb ? { phase: S.climb.phase, k: S.climb.k, t: S.climb.t } : null }); S.landV = 0;
     audio.energy(clamp(Math.abs(S.vx) / RUN, 0, 1));
 
     const k = 1 - Math.exp(-dt * 9); S.lx = lerp(S.lx, S.x + S.face * 8, k); S.ly = lerp(S.ly, S.feet - HEIGHT_PX * 0.55, k);
@@ -436,6 +482,7 @@ function openCard(i) {
     S.darkT = S.mode === 'dark' && S.phase === 'play' ? (S.darkT || 0) + dt : 0;
     const doorHint = d => d.to === 'dark' ? (coarse ? 'MASUK · MODE ATMOSFER' : 'ENTER · MASUK MODE ATMOSFER') : (coarse ? 'MASUK · KEMBALI KE MODE TERANG' : 'ENTER · KEMBALI KE MODE TERANG');
     input.setHud(S.phase !== 'play' || S.trans || S.dead > 0 ? ''
+      : S.climb && S.climb.phase === 'hang' ? (coarse ? 'ANALOG ATAS / LOMPAT · NAIK   ·   ANALOG BAWAH · LEPAS' : 'W / SPASI · TARIK NAIK   ·   S · LEPAS')
       : S.msgT > 0 ? '✦ PUNCAK PROFIL! TEKAN R UNTUK MERAPIKAN TEKS ✦'
       : S.near >= 0 ? `ENTER · BUKA ${names[S.near]}`
       : S.nearDoor ? doorHint(S.nearDoor)
