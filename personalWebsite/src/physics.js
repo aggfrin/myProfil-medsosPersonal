@@ -1,8 +1,8 @@
 // Rapier 2D: pijakan satu arah (kartu, gambar, ledge), lantai, dinding, peti, huruf dinamis, character controller kinematik.
 export const PPU = 50;                 // 1 unit fisika = 50 px halaman
-export const HEIGHT_PX = 56;
+export const HEIGHT_PX = 40;
 export const HALF = HEIGHT_PX / 2 / PPU;
-const RAD = 0.26;
+const RAD = 0.17;
 const G = { FLOOR: 1, LET: 2, CRATE: 4, PLATE: 8 };
 const grp = (m, f) => ((m << 16) | f) >>> 0;      // collision groups: membership (16 bit atas) | filter (16 bit bawah)
 
