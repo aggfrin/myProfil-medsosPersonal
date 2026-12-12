@@ -3,15 +3,47 @@
 // pintu atas (kiri atas) = tempat respawn di semua mode, pintu bawah (kanan bawah) = satu-satunya tempat ganti mode, ledge awal di bawah pintu atas.
 const root = document.documentElement;
 
-export const DOOR_W = 44, DOOR_H = 84;                         // ~1,5x tinggi karakter (56 px)
+export const DOOR_W = 32, DOOR_H = 60;                         // ~1,5x tinggi karakter (40 px)
 const START_TOP = 150;                                         // puncak ledge awal (px dari atas dokumen)
+
+/* ----- pijakan tambahan khusus MODE TERANG: setiap kata, tombol, & garis di halaman bisa diinjak / dipegang tepinya -----
+   Tiap kata = satu pijakan datar setinggi huruf kapital (semua huruf dalam satu kata rata, jadi jalan di atas teks mulus).
+   Hasil ukur disimpan sebentar (koordinat dokumen) agar tidak mengukur ulang tata letak tiap frame. */
+const TXT = '.profile-title,.intro p,.social-type,.social-info h2,.main-footer p,.footer-caption,#copy-message';
+const PILL = '.follow-link,#copy-link-button,.footer-line';
+let fhCache = { at: -9, key: '', list: [] };
+function footholds(t, key) {
+  if (key === fhCache.key && t - fhCache.at < 0.3) return fhCache.list;
+  const sx = window.scrollX, sy = window.scrollY, list = [], rg = document.createRange();
+  const shown = el => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none'; };
+  let n = 0;
+  document.querySelectorAll(PILL).forEach(el => {                         // tombol berbentuk pil & garis footer
+    if (!shown(el)) return; const r = el.getBoundingClientRect(); if (r.width < 3 || r.height < 1) return;
+    list.push({ id: 'btn' + n++, type: 'btn', l: r.left + sx, r: r.right + sx, t: r.top + sy, b: r.bottom + sy });
+  });
+  document.querySelectorAll(TXT).forEach(el => {                          // teks: pijakan per kata
+    if (!shown(el)) return;
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 12, tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (tw.nextNode()) {
+      const nd = tw.currentNode, re = /\S+/g; let m;
+      while ((m = re.exec(nd.nodeValue))) {
+        rg.setStart(nd, m.index); rg.setEnd(nd, m.index + m[0].length);
+        const r = rg.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+        list.push({ id: 'txt' + n++, type: 'txt', l: r.left + sx, r: r.right + sx, t: r.top + sy + fs * 0.27, b: r.bottom + sy });   // 0.27em = tinggi huruf kapital dari tepi atas kotak teks
+      }
+    }
+  });
+  fhCache = { at: t, key, list }; return list;
+}
 
 export function collectWorld({ cards, vw, vh, t, dark = true }) {   // dark=false: mode terang, tanpa duri
   const sx = window.scrollX, sy = window.scrollY;
   const docH = Math.max(root.scrollHeight, vh), docW = root.clientWidth, floor = docH - 16;
   const R = el => { const r = el.getBoundingClientRect(); return { l: r.left + sx, r: r.right + sx, t: r.top + sy, b: r.bottom + sy }; };
   const plats = [], spikes = [], doors = [];
-  const spawnX = Math.min(90, Math.max(40, docW * 0.1));      // titik lantai kiri lama (dipakai main.js versi sekarang)
+  const spawnX = Math.min(90, Math.max(40, docW * 0.1));
+  // (titik lantai kiri lama di atas dipakai main.js versi sekarang)
+  if (!dark) for (const f of footholds(t, docW + 'x' + docH)) plats.push(f);          // mode terang: semua yang terlihat bisa dipanjat
 
   const cardR = cards.map((c, i) => { const r = R(c); plats.push({ id: 'card' + i, type: 'card', i, ...r }); return r; });
   document.querySelectorAll('.social-icon').forEach((el, k) => plats.push({ id: 'img' + k, type: 'img', ...R(el) }));   // setiap gambar = pijakan
