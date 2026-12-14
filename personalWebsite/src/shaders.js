@@ -91,3 +91,15 @@ export function silhouette(color = 0x07090c, k = 1) {
   return m;
 }
 export const eyeMaterial = () => new THREE.MeshBasicNodeMaterial({ color: 0xffffff });
+
+/* Rumput & tanah siluet: ujung helai bergoyang tertiup angin (hanya titik di atas permukaan yang bergerak). wind: 0..1 */
+export function grassMaterial() {
+  const wind = uniform(0);
+  const m = new THREE.MeshBasicNodeMaterial({ color: 0x000000, side: THREE.DoubleSide });
+  if (T.positionLocal) {
+    const p = T.positionLocal, h = max(p.y.sub(7.0), 0.0);
+    const sway = sin(time.mul(1.9).add(p.x.mul(0.05))).add(sin(time.mul(3.3).add(p.x.mul(0.13))).mul(0.4));
+    m.positionNode = vec3(p.x.add(sway.mul(h).mul(wind.mul(0.2).add(0.035))), p.y, p.z);
+  }
+  return { material: m, wind };
+}
