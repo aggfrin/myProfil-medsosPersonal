@@ -568,7 +568,6 @@ html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya be
   }
 }
 /* =========================================
-/* =========================================
    LIMBO — CINEMATIC OPENING REBUILD
 ========================================= */
 
@@ -1238,7 +1237,7 @@ html.limbo-ending .limbo-pad, html.limbo-ending .limbo-hud, html.limbo-ending .l
    HP portrait / landscape, tablet, laptop, desktop, layar sentuh hibrida, controller
    ===================================================================== */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-html.limbo-on { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+html.limbo-on { touch-action: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 .limbo-pad, .limbo-pad * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 /* kontrol sentuh: ukuran mengikuti layar; tidak menutupi tengah layar */
