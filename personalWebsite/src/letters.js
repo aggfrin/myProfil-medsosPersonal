@@ -1,6 +1,7 @@
 // Setiap huruf di halaman = DOM biasa (tampilan asli utuh) sampai terkena: diinjak, ditendang, atau kena gelombang pendaratan.
 // Saat lepas, huruf menjadi klon yang digerakkan benda dinamis Rapier; huruf asli disembunyikan sebagai penahan tata letak.
 import { PPU } from './physics.js';
+import { camNow, toW } from './view.js';
 
 const SEL = '.profile-title,.intro p,.social-type,.social-info h2,.follow-link,.main-footer p,.footer-caption,#copy-link-button,#copy-message';
 const DYN = '#copy-link-button,#copy-message';          // teksnya ditulis ulang oleh skrip halaman -> dibungkus ulang otomatis
@@ -35,8 +36,7 @@ export function createLetters(phys, onScatter) {
   }
 
   function measure(Ls) {
-    const sx = window.scrollX, sy = window.scrollY;
-    for (const L of Ls) { const r = L.el.getBoundingClientRect(); L.cx = r.left + sx + r.width / 2; L.cy = r.top + sy + r.height / 2; L.w = r.width; L.h = r.height; }
+    for (const L of Ls) { const r = toW(L.el.getBoundingClientRect()); L.cx = r.left + r.width / 2; L.cy = r.top + r.height / 2; L.w = r.width; L.h = r.height; }
   }
 
   const mo = new MutationObserver(recs => {                 // tombol/pesan salin-tautan menulis ulang teksnya
@@ -69,10 +69,11 @@ export function createLetters(phys, onScatter) {
 
   function detach(L, vx, vy, spin) {
     if (L.st !== 0 || nFree >= MAX_FREE) return false;
-    const r = L.el.getBoundingClientRect(), cs = getComputedStyle(L.el), sx = window.scrollX, sy = window.scrollY;
-    L.cx = r.left + sx + r.width / 2; L.cy = r.top + sy + r.height / 2;
+    if (document.documentElement.classList.contains('limbo-sealed')) return false;   // indeks masih tersegel (tersembunyi): hurufnya tidak boleh muncul sendiri
+    const r = toW(L.el.getBoundingClientRect()), cs = getComputedStyle(L.el);
+    L.cx = r.left + r.width / 2; L.cy = r.top + r.height / 2;
     const c = document.createElement('span'); c.className = 'fl'; c.textContent = L.ch;
-    Object.assign(c.style, { left: (r.left + sx) + 'px', top: (r.top + sy) + 'px', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight,
+    Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight,
       color: cs.color, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, lineHeight: r.height + 'px', width: r.width + 'px', textAlign: 'center' });
     layer.appendChild(c); L.el.style.visibility = 'hidden';
     const fs = parseFloat(cs.fontSize) || 12;
@@ -84,7 +85,7 @@ export function createLetters(phys, onScatter) {
   function kick(px, feet, heightPx, vx, vy) {
     const top = feet - heightPx;
     for (const L of list) {
-      if (L.st !== 0 || Math.abs(L.cx - px) > 15 + L.w / 2 || L.cy < top - L.h / 2 || L.cy > feet + L.h / 2) continue;
+      if (L.st !== 0 || Math.abs(L.cx - px) > 11 + L.w / 2 || L.cy < top - L.h / 2 || L.cy > feet + L.h / 2) continue;
       const d = Math.sign(L.cx - px) || (vx >= 0 ? 1 : -1);
       detach(L, clamp(vx * 0.85, -380, 380) + d * rnd(60, 200), rnd(120, 420) + Math.max(0, -vy) * 0.25, rnd(-11, 11));
     }
