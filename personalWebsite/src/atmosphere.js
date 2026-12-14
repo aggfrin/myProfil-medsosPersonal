@@ -96,11 +96,11 @@ function drawFgBottom(g, W, H, r, sc) {
 }
 /* top/bot: gradasi vertikal tiap lapisan (bawah lebih terang = kabut menggenang). base: tinggi garis tanah (x tinggi layar). f: parallax vertikal, fx: horizontal. */
 const SPECS = [
-  { top: '#6c7073', bot: '#b2b5b8', base: 0.78, f: 0.03, fx: 0.05, blur: 4, draw: drawCliffs },
-  { top: '#64686b', bot: '#9a9da0', base: 0.82, f: 0.06, fx: 0.09, blur: 3, draw: drawRuins },
-  { top: '#4c4f52', bot: '#82868a', base: 0.87, f: 0.10, fx: 0.15, blur: 2.2, draw: drawPines },
-  { top: '#2f3133', bot: '#585b5e', base: 0.93, f: 0.16, fx: 0.24, blur: 1.2, draw: drawTrees },
-  { top: '#0e0f10', bot: '#27282a', base: 1.0, tall: 1.2, f: 0.24, fx: 0.36, blur: 0.7, draw: drawNear },
+  { top: '#6c7073', bot: '#b2b5b8', base: 0.78, f: 0.03, fx: 0.05, blur: 11, draw: drawCliffs },
+  { top: '#64686b', bot: '#9a9da0', base: 0.82, f: 0.06, fx: 0.09, blur: 9, draw: drawRuins },
+  { top: '#4c4f52', bot: '#82868a', base: 0.87, f: 0.10, fx: 0.15, blur: 7, draw: drawPines },
+  { top: '#4a4d50', bot: '#7a7d80', base: 0.93, f: 0.16, fx: 0.24, blur: 5, draw: drawTrees },
+  { top: '#3a3c3f', bot: '#5a5d60', base: 1.0, tall: 1.2, f: 0.24, fx: 0.36, blur: 4, draw: drawNear },
 ];
 
 export function createAtmosphere() {
@@ -188,7 +188,7 @@ export function createAtmosphere() {
     const blurTo = (src, px) => { const c = make('canvas'); c.width = src.width; c.height = src.height; const o = c.getContext('2d');
       if ('filter' in o) { o.filter = `blur(${px.toFixed(1)}px)`; o.drawImage(src, 0, 0); } else { const k = 0.18, s = make('canvas'); s.width = Math.ceil(src.width * k); s.height = Math.ceil(src.height * k); s.getContext('2d').drawImage(src, 0, 0, s.width, s.height); o.drawImage(s, 0, 0, src.width, src.height); } return c; };
     { const bh = Math.ceil(H * 0.2), th = Math.ceil(H * 0.34), a = make('canvas'), b = make('canvas'); a.width = b.width = LW; a.height = bh; b.height = th;
-      let g0 = a.getContext('2d'); g0.fillStyle = '#030304'; drawFgBottom(g0, LW, bh, mulberry(51), sc); fgB = blurTo(a, 7 * sc);
+      let g0 = a.getContext('2d'); g0.fillStyle = '#030304'; drawFgBottom(g0, LW, bh, mulberry(51), sc); fgB = blurTo(a, 16 * sc);
       fgT = null; }                                                       // ranting menggantung di atas dihapus
     const FW = Math.ceil(W * 2), FH = Math.ceil(H * 0.45), r = mulberry(9);        // tekstur kabut yang bisa diulang horizontal
     fog = make('canvas'); fog.width = FW; fog.height = FH; const g = fog.getContext('2d');
@@ -281,7 +281,7 @@ export function createAtmosphere() {
     /* ----- lensa & film (Playdead): siluet depan kabur, bloom cahaya bulan, kedip eksposur, goresan film ----- */
     if (fgB) {
       const x0 = -(fgB.width - W) / 2 - u * W * 0.55, sway = Math.sin(t * 0.5 * mo) * 2 * sc;
-      fcx.globalAlpha = 0.8; fcx.drawImage(fgB, x0 * 1.15 - sway, H - fgB.height * 0.65);
+      fcx.globalAlpha = 0.5; fcx.drawImage(fgB, x0 * 1.15 - sway, H - fgB.height * 0.65);
       fcx.globalAlpha = 1;
     }
     fcx.save(); fcx.globalCompositeOperation = 'screen';                                // bloom: cahaya merembes melewati siluet (light bleeding)
