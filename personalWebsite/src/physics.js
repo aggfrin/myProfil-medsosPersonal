@@ -13,7 +13,8 @@ export async function createPhysics() {
   const world = new R.World({ x: 0, y: -2230 / PPU });
   const fixed = world.createRigidBody(R.RigidBodyDesc.fixed());
   const solid = (hx, hy) => world.createCollider(R.ColliderDesc.cuboid(hx, hy).setFriction(0.9).setCollisionGroups(grp(G.FLOOR, G.LET | G.CRATE)), fixed);
-  const floor = solid(1, 1), wallL = solid(1, 80), wallR = solid(1, 80);
+  const floorSegs = [solid(1, 4)], pitBots = [];
+  const wallL = solid(1, 80), wallR = solid(1, 80);
   const plates = new Map(), meta = new Map(), skip = new Set();   // meta: pijakan satu arah | skip: huruf (tidak menghalangi pemain)
 
   const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 0));
@@ -31,10 +32,16 @@ export async function createPhysics() {
     return !m || (q.feet >= m.top - 0.06 && q.vy <= 0.001 && !q.drop);
   };
 
-  const crates = [];
+  const crates = [], solids = new Map();
   return {
-    setPlatforms({ docW, floorY, plats }) {
-      floor.setTranslation({ x: docW / 2 / PPU, y: -floorY / PPU - 1 }); floor.setHalfExtents({ x: docW / 2 / PPU + 2, y: 1 });
+    setPlatforms({ docW, floorY, plats, pits = [] }) {
+      /* lantai dibelah di tiap jurang; dasar jurang = lempeng lebih dalam */
+      const ps = pits.slice().sort((a, b) => a.l - b.l), segs = []; let x0 = -100;
+      for (const p of ps) { segs.push([x0, p.l]); x0 = p.r; } segs.push([x0, docW + 100]);
+      segs.forEach(([a, b], i) => { const c = floorSegs[i] || (floorSegs[i] = solid(1, 4)); c.setTranslation({ x: (a + b) / 2 / PPU, y: -floorY / PPU - 4 }); c.setHalfExtents({ x: (b - a) / 2 / PPU, y: 4 }); });
+      for (let i = segs.length; i < floorSegs.length; i++) floorSegs[i].setTranslation({ x: -1000, y: 1000 });
+      ps.forEach((p, i) => { const c = pitBots[i] || (pitBots[i] = solid(1, 4)); c.setTranslation({ x: (p.l + p.r) / 2 / PPU, y: -(floorY + p.d) / PPU - 4 }); c.setHalfExtents({ x: (p.r - p.l) / 2 / PPU + 0.5, y: 4 }); });
+      for (let i = ps.length; i < pitBots.length; i++) pitBots[i].setTranslation({ x: -1000, y: 1000 });
       wallL.setTranslation({ x: -1, y: 0 }); wallR.setTranslation({ x: docW / PPU + 1, y: 0 });
       const seen = new Set();
       for (const p of plats) {
@@ -50,6 +57,18 @@ export async function createPhysics() {
       }
       for (const [id, c] of plates) if (!seen.has(id)) c.setTranslation({ x: -1000, y: 1000 });   // mis. ledge rintangan saat mode terang
     },
+    /* Benda padat dua sisi (dinding, gerbang, batu): menghalangi pemain, peti, dan huruf. */
+    setSolids(list) {
+      const seen = new Set();
+      for (const p of list) {
+        seen.add(p.id);
+        let c = solids.get(p.id);
+        if (!c) { c = world.createCollider(R.ColliderDesc.cuboid(1, 1).setFriction(0.6).setCollisionGroups(grp(G.FLOOR, G.LET | G.CRATE)), fixed); solids.set(p.id, c); }
+        c.setTranslation({ x: (p.l + p.r) / 2 / PPU, y: -(p.t + p.b) / 2 / PPU });
+        c.setHalfExtents({ x: Math.max(0.02, (p.r - p.l) / 2 / PPU), y: Math.max(0.02, (p.b - p.t) / 2 / PPU) });
+      }
+      for (const [id, c] of solids) if (!seen.has(id)) c.setTranslation({ x: -1000, y: 1000 });
+    },
     teleport(x, y) { body.setTranslation({ x, y }, true); body.setNextKinematicTranslation({ x, y }); },
     pos: () => body.translation(),
     move(vx, vy, dt, drop) {
@@ -63,13 +82,27 @@ export async function createPhysics() {
     },
     step() { world.step(); },
 
-    addCrate(xPx, yUp, sizePx) {
+    addCrate(xPx, yUp, sizePx, o = {}) {
       const h = sizePx / 2 / PPU;
-      const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(xPx / PPU, yUp).lockRotations().setLinearDamping(1.5));
-      world.createCollider(R.ColliderDesc.cuboid(h, h).setFriction(0.8).setDensity(0.6)
+      const b = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(xPx / PPU, yUp).lockRotations().setLinearDamping(o.damp || 1.5));
+      world.createCollider(R.ColliderDesc.cuboid(h, h).setFriction(o.friction ?? 0.8).setDensity(o.density || 0.6)
         .setCollisionGroups(grp(G.CRATE, G.FLOOR | G.LET | G.CRATE | G.PLATE)), b);
-      crates.push({ b, size: sizePx }); return crates.length - 1;
+      crates.push({ b, size: sizePx, on: true }); return crates.length - 1;
     },
+    setCrateVx(i, vxPx) { const c = crates[i]; if (!c || c.on === false) return; const v = c.b.linvel(); c.b.setLinvel({ x: vxPx / PPU, y: v.y }, true); c.b.wakeUp(); },
+    setCrateEnabled(i, on) { const c = crates[i]; if (!c) return; c.on = on; try { c.b.setEnabled(on); } catch (e) {} },
+    /* Mendorong peti: bila tubuh pemain menempel pada peti di arah dir, peti dipaksa bergerak sedikit lebih lambat dari pemain (lebih andal daripada impuls controller). */
+    pushCrates(xPx, feetPx, dir, speed) {
+      let pushed = false;
+      for (const c of crates) {
+        if (c.on === false) continue;
+        const t = c.b.translation(), cx = t.x * PPU, cy = -t.y * PPU, h = c.size / 2, dx = cx - xPx;
+        if (Math.sign(dx) !== dir || Math.abs(dx) - h > 14 || cy - h > feetPx - 6 || cy + h < feetPx - 30) continue;
+        const v = c.b.linvel(); c.b.setLinvel({ x: dir * speed / PPU, y: v.y }, true); c.b.wakeUp(); pushed = true;
+      }
+      return pushed;
+    },
+    placeCrate(i, xPx, yPx) { const c = crates[i]; if (!c) return; c.b.setTranslation({ x: xPx / PPU, y: -yPx / PPU }, true); c.b.setLinvel({ x: 0, y: 0 }, true); c.b.setAngvel(0, true); },
     crates,
 
     /* Huruf: benda dinamis kecil. Jatuh ke lantai, menumpuk, bisa ditendang pemain/peti, tidak menghalangi pemain. */
