@@ -695,3 +695,47 @@ img { max-width: 100%; }
   .ls-rule { margin: 12px 0 0; transform-origin: left; background: linear-gradient(90deg, #c4a36a, transparent); }
 }
 @media (prefers-reduced-motion: reduce) { .ls-copy, .ls-name, .ls-rule, .ls-photo { animation: none; } }
+
+/* =====================================================================
+   TATA LETAK TEKS & NOTIFIKASI — tidak saling menumpuk, tidak terpotong, aman di notch / bar alamat HP.
+   Kolom kanan-atas: SUARA, RAPIKAN, ULANGI (rata kanan, ditumpuk) | HUD petunjuk di tengah-atas (HP: kiri-atas, memberi ruang bagi kolom) |
+   TAP DISINI di bawah | judul pembuka di tengah | banner & panah petunjuk tidak menabrak kontrol.
+   ===================================================================== */
+:root { --ui-top: max(10px, env(safe-area-inset-top, 0px)); --ui-r: max(12px, env(safe-area-inset-right, 0px)); --ui-l: max(12px, env(safe-area-inset-left, 0px)); --ui-col: 150px; }
+
+.limbo-mute, .limbo-reset, .limbo-retry { left: auto; right: var(--ui-r); z-index: 10001; line-height: 1.2; white-space: nowrap; }
+.limbo-mute  { top: var(--ui-top); width: 34px; height: 34px; padding: 0; display: grid; place-items: center; }
+.limbo-reset { top: calc(var(--ui-top) + 42px); padding: 8px 12px; }
+.limbo-retry { top: calc(var(--ui-top) + 42px + 36px); padding: 8px 12px; }
+
+.limbo-hud {
+  top: calc(var(--ui-top) + 2px); left: 50%; right: auto; transform: translateX(-50%);
+  width: max-content; max-width: min(680px, calc(100vw - 2 * (var(--ui-r) + var(--ui-col))));
+  white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.5;
+  padding: 8px 18px; border-radius: 18px; font-size: 11px;
+}
+@media (max-width: 700px) {
+  .limbo-hud {
+    left: var(--ui-l); transform: none; text-align: left; font-size: 10px; letter-spacing: .08em; padding: 8px 14px;
+    max-width: calc(100vw - var(--ui-l) - var(--ui-r) - var(--ui-col) + 20px);
+  }
+  .limbo-reset, .limbo-retry { font-size: 9px; padding: 7px 10px; }
+  .limbo-retry { top: calc(var(--ui-top) + 42px + 32px); }
+}
+
+/* TAP DISINI: selalu di dasar layar (sebelumnya menimpa foto & teks opening) */
+.limbo-tap { top: auto !important; bottom: max(30px, calc(env(safe-area-inset-bottom, 0px) + 22px)); left: 0; right: 0; width: 100%; text-align: center; font-size: 12px; }
+.limbo-splash { padding-bottom: calc(max(28px, env(safe-area-inset-bottom, 0px)) + 52px); }
+@media (max-height: 520px) and (orientation: landscape) { .limbo-tap { bottom: max(12px, env(safe-area-inset-bottom, 0px)); font-size: 11px; } .limbo-splash { padding-bottom: 40px; } }
+
+/* judul pembuka mode atmosfer: tidak melebar keluar layar & tidak menimpa kolom tombol */
+#limbo-title { top: max(16vh, calc(var(--ui-top) + 90px)); padding: 0 clamp(16px, 5vw, 60px); box-sizing: border-box; }
+#limbo-title h1 { font-size: clamp(24px, 4.6vw, 64px); white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+#limbo-title p { font-size: clamp(9px, 1.1vw, 13px); }
+#limbo-title .lt-hint { right: max(5vw, var(--ui-r)); top: calc(50% - 21px); bottom: auto; }
+@media (max-width: 700px) { #limbo-title h1 { font-size: clamp(22px, 7vw, 36px); letter-spacing: .22em; padding-left: .22em; } #limbo-title p { letter-spacing: .4em; padding-left: .4em; } }
+
+/* banner selamat: muat di layar sempit, tidak menabrak kolom tombol */
+.vic-banner { top: clamp(120px, 28%, 300px); width: min(92vw, 980px); }
+.vic-banner h2 { font-size: clamp(24px, 6.2vw, 84px); letter-spacing: .03em; overflow-wrap: anywhere; }
+.vic-banner p { padding: 0 8px; }
