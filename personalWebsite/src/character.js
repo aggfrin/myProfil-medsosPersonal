@@ -83,7 +83,8 @@ function buildBoy() {
   ell(head, blk, 0.05, 0.13, 0.12, 0.11);
   for (const sd of [1, -1]) eyesFront.push(ell(head, eyeM, sd * 0.075, 0.26, 0.028, 0.045));   // mata depan (saat pembuka / masuk pintu)
   eyesSide.push(ell(head, eyeM, 0.125, 0.27, 0.02, 0.052));                                    // mata samping: satu-satunya yang tampak pada profil
-  const eyesAtm = [ell(head, eyeM, 0.045, 0.27, 0.046, 0.1), ell(head, eyeM, 0.145, 0.27, 0.046, 0.1)];   // mode atmosfer: DUA bola mata putih besar (layer terpisah), kedipan jelas
+  const EYE_R = 0.042, EYE_X = [0.065, 0.128], EYE_Y = 0.27;                                              // tepi depan kepala di y=0.27 ≈ 0.189 -> mata (maks 0.128+0.042+gerak) selalu di DALAM kepala
+  const eyesAtm = EYE_X.map(x => ell(head, eyeM, x, EYE_Y, EYE_R, EYE_R * 1.1));                          // mode atmosfer: dua bola mata putih kecil & bulat, tanpa halo
   for (const e of [...eyesFront, ...eyesSide, ...eyesAtm]) e.position.z = 0.06;
   for (const e of eyesAtm) e.visible = false;
 
@@ -164,6 +165,57 @@ export async function createCharacter({ heightPx, onStep }) {
     look: { t: 0, dur: 1, hx: 0, vx: 0 }, blinkT: 3, blink: 0, hp: new THREE.Vector3(), hv: new THREE.Vector3(), pv: new THREE.Vector3(), ha: new THREE.Vector3(), hasHp: false };
   const v3 = new THREE.Vector3(), vl = new THREE.Vector3();
 
+  /* ===== RAGDOLL (verlet 2D di ruang model): saat mati tubuh jatuh & terbentur mengikuti fisika, bukan pose animasi ===== */
+  const rag = { on: false, wasDead: false, p: {}, len: [], g: 0, gy: 0, t: 0 };
+  const RJ = { hip: 'root', sho: 'armL', head: 'head', elbL: 'foreL', handL: 'handL', elbR: 'foreR', handR: 'handR', knL: 'shinL', ankL: 'footL', knR: 'shinR', ankR: 'footR' };
+  const RC = [['hip', 'sho', 0.67], ['sho', 'head', 0.36], ['sho', 'elbL', 0.38], ['elbL', 'handL', 0.36], ['sho', 'elbR', 0.38], ['elbR', 'handR', 0.36], ['hip', 'knL', 0.5], ['knL', 'ankL', 0.5], ['hip', 'knR', 0.5], ['knR', 'ankR', 0.5], ['hip', 'head', 0.99]];
+  function ragStart(s, S_) {
+    holder.updateMatrixWorld(true); rag.p = {}; rag.t = 0; rag.on = true;
+    const dir = s.kick || -s.face || 1, kd = s.deathKind || '', kx = kd === 'saw' ? 430 : kd === 'trap' ? 40 : kd === 'rock' || kd === 'gate' ? 0 : 70, ky = kd === 'saw' ? 330 : kd === 'trap' ? 120 : kd === 'rock' || kd === 'gate' ? -60 : kd === 'pit' ? 0 : 160;
+    rag.kind = kd;
+    const vx = (s.vx || 0) * s.face / S_ + dir * s.face * kx / S_, vy = (s.vy || 0) / S_ + ky / S_, dt0 = 1 / 120;
+    for (const k in RJ) {
+      J[RJ[k]].getWorldPosition(v3); model.worldToLocal(v3);
+      const j = (Math.random() - 0.5) * 120 / S_, head = k === 'head' || k.startsWith('hand') ? 1.6 : 1;
+      rag.p[k] = { x: v3.x, y: v3.y, px: v3.x - (vx + j * head) * dt0, py: v3.y - (vy + Math.abs(j) * 0.6) * dt0 };
+    }
+    rag.g = 2230 / S_; rag.gy = -(s.groundPx || 0) / S_;
+  }
+  function ragStep(dt) {
+    rag.t += dt; const n = 4, h = dt / n, P = rag.p;
+    for (let it = 0; it < n; it++) {
+      for (const k in P) {
+        const p = P[k]; const vx = (p.x - p.px) * 0.996, vy = (p.y - p.py) * 0.996; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy - rag.g * h * h;
+        if (p.y < rag.gy + 0.04) { p.y = rag.gy + 0.04; p.py = p.y + (vy < 0 ? -vy * 0.18 : 0); p.px = p.x - (p.x - p.px) * 0.55; }    // tanah: pantulan kecil + gesekan
+      }
+      for (let r = 0; r < 7; r++) {
+        for (const [a, b, L] of RC) {
+          const A = P[a], B = P[b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1e-6, f = (d - L) / d * (a === 'hip' && b === 'head' ? 0.18 : 0.5);
+          A.x += dx * f; A.y += dy * f; B.x -= dx * f; B.y -= dy * f;
+        }
+        for (const k in P) if (P[k].y < rag.gy + 0.04) P[k].y = rag.gy + 0.04;
+      }
+      for (const sd of ['L', 'R']) {                                                      // batas sendi: lutut menekuk ke belakang, siku ke depan
+        const hip = P.hip, kn = P['kn' + sd], an = P['ank' + sd], cr = (kn.x - hip.x) * (an.y - kn.y) - (kn.y - hip.y) * (an.x - kn.x);
+        if (cr > 0.02) { const dx = kn.x - hip.x, dy = kn.y - hip.y, d = Math.hypot(dx, dy) || 1; an.x = kn.x + dx / d * 0.5; an.y = kn.y + dy / d * 0.5; }
+        const sho = P.sho, el = P['elb' + sd], hn = P['hand' + sd], ce = (el.x - sho.x) * (hn.y - el.y) - (el.y - sho.y) * (hn.x - el.x);
+        if (ce < -0.02) { const dx = el.x - sho.x, dy = el.y - sho.y, d = Math.hypot(dx, dy) || 1; hn.x = el.x + dx / d * 0.36; hn.y = el.y + dy / d * 0.36; }
+      }
+    }
+  }
+  function ragApply() {
+    const P = rag.p, ang = (a, b, up) => { const dx = b.x - a.x, dy = b.y - a.y; return up ? Math.atan2(-dx, dy) : Math.atan2(dx, -dy); };
+    const tR = ang(P.hip, P.sho, true);
+    J.root.position.set(P.hip.x, P.hip.y, 0); J.root.rotation.z = tR; J.spine.rotation.z = J.chest.rotation.z = J.neck.rotation.z = 0;
+    J.head.rotation.z = ang(P.sho, P.head, true) - tR;
+    for (const n of ['L', 'R']) {
+      const thA = ang(P.hip, P['kn' + n], false), shA = ang(P['kn' + n], P['ank' + n], false), arA = ang(P.sho, P['elb' + n], false), foA = ang(P['elb' + n], P['hand' + n], false);
+      J['thigh' + n].rotation.z = thA - tR; J['shin' + n].rotation.z = shA - thA;
+      J['foot' + n].rotation.z = (P['ank' + n].y < rag.gy + 0.12 ? 0 : shA * 0.4) - shA;
+      J['arm' + n].rotation.z = arA - tR; J['fore' + n].rotation.z = foA - arA; J['hand' + n].rotation.z = 0;
+    }
+  }
+
   function drive(key, target, dt) {               // pegas teredam: nilai mengejar target dengan overshoot
     const c0 = cfgOf(key), k = c0[1], z = c0[2];
     if (cur[key] === undefined) { cur[key] = target; vel[key] = 0; return; }
@@ -174,7 +226,8 @@ export async function createCharacter({ heightPx, onStep }) {
   function update(dt, s) {                        // s: {state, vx, vy, face, grounded, landV, yaw?, push, brake, dead}
     dt = Math.min(dt, 0.05); st.t += dt; const t = st.t;
     const speed = Math.abs(s.vx), run = clamp((speed - RUN0) / (RUN1 - RUN0), 0, 1);
-    const dead = !!s.dead, climb = s.state === 'climb' && !!s.climb && !dead, air = s.state === 'air' && !dead, walking = s.state === 'walk' && !dead, push = !!s.push && walking;
+    const op = s.rise != null && !s.dead, eo = s.eyesOpen == null ? 1 : s.eyesOpen;                 // op: adegan bangun (berbaring -> berdiri), eo: mata terbuka 0..1
+    const dead = !!s.dead, climb = s.state === 'climb' && !!s.climb && !dead, air = s.state === 'air' && !dead, walking = s.state === 'walk' && !dead, lad = s.state === 'ladder' && !dead, push = !!s.push && walking;
     const brake = s.brake && !air && !climb && !dead && !walking ? clamp(speed / 260, 0, 1) : 0;
 
     /* arah hadap: kartu datar "berputar" (scale.x = sin(yaw)); pandangan depan/belakang = siluet menyempit */
@@ -182,31 +235,32 @@ export async function createCharacter({ heightPx, onStep }) {
     st.yaw += yawErr * Math.min(1, dt * 16); yawG.rotation.y = st.yaw;
     const sn = Math.sin(st.yaw); st.side = Math.abs(sn) > 0.6; st.front = Math.cos(st.yaw) > 0;
     vis.scale.x = (sn >= 0 ? 1 : -1) * Math.max(Math.abs(sn), 0.42);
-    for (const e of eyesFront) e.visible = !st.side && st.front; for (const e of eyesSide) e.visible = st.side && !pure; for (const e of eyesAtm) e.visible = st.side && pure;
+    for (const e of eyesFront) e.visible = !st.side && st.front; for (const e of eyesSide) e.visible = st.side && !pure; for (const e of eyesAtm) e.visible = st.side && pure && eo > 0.03;
     wary += ((pure ? 1 : 0) - wary) * Math.min(1, dt * 3);
     st.deadK += ((dead ? 1 : 0) - st.deadK) * Math.min(1, dt * (dead ? 6 : 10));
-    holder.rotation.z = -clamp(s.vx / 330, -1, 1) * 0.03 - s.face * st.deadK * 0.9;
+    holder.rotation.z = -clamp(s.vx / 330, -1, 1) * 0.03 - s.face * (rag.on ? 0 : st.deadK) * 0.9 - (lad ? (s.ropeSwing || 0) * s.face * 0.9 : 0);
     const sy = air ? 1 + clamp(Math.abs(s.vy) / 7000, 0, 0.08) : 1; holder.scale.set(S / sy, S * sy, S);
 
     /* mendarat: lutut menekuk cepat seperti pegas, lalu memantul sedikit saat bangun */
-    const flying = air || climb;
+    const flying = air || climb || lad;
     if (flying) { st.tAir += dt; st.sq = 0; st.sqv = 0; } else st.tAir = 0;
     if (st.wasAir && !flying && !dead) { const imp = clamp(Math.abs(s.landV || 0) / 650, 0.12, 1) * lerp(1, 0.55, run); st.sq = imp * (0.75 + 0.2 * wary); st.sqv = imp * 9; }
     st.wasAir = flying;
     st.sqv += (-(380 - 90 * wary) * st.sq - (20 - 2 * wary) * st.sqv) * dt; st.sq = clamp(st.sq + st.sqv * dt, -0.14, 1.1); const sq = st.sq;
-    st.airW += ((climb ? 1 - sstep(0.72, 0.95, s.climb.phase === 'pull' ? s.climb.k : 0) : air ? 1 : 0) - st.airW) * Math.min(1, dt * 14);   // saat memanjat pinggul bebas, lalu kembali menapak di akhir tarikan
+    st.airW += ((climb ? 1 - sstep(0.72, 0.95, s.climb.phase === 'pull' ? s.climb.k : 0) : air || lad ? 1 : 0) - st.airW) * Math.min(1, dt * 14);   // saat memanjat pinggul bebas, lalu kembali menapak di akhir tarikan
 
     /* fase langkah: panjang siklus mengikuti ukuran tubuh supaya kaki tidak meluncur di lantai */
-    const stridePx = S * lerp(5.0, 7.0, run) * (push ? 0.75 : 1);
+    const cau = clamp(s.caution || 0, 0, 1) * wary;                                       // mode atmosfer: waspada bahaya di dekat kaki
+    const stridePx = S * lerp(5.0, 7.0, run) * (push ? 0.75 : 1) * (1 - 0.18 * wary - 0.08 * cau);   // langkah lebih pendek = hati-hati
     if (walking) st.ph += Math.max(speed, push ? 40 : 0) * dt / stridePx;
-    const g0 = st.ph - Math.floor(st.ph), kAmp = lerp(0.4, 1, sstep(10, 110, speed)) * (push ? 0.8 : 1);
+    const g0 = st.ph - Math.floor(st.ph), kAmp = lerp(0.4, 1, sstep(10, 110, speed)) * (push ? 0.8 : 1) * (1 - 0.2 * wary - 0.1 * cau);
     const stepN = Math.floor(st.ph * 2);                                       // tiap setengah siklus = satu tumit menapak
     if (walking && s.grounded && stepN !== st.prevStep) onStep && onStep(run);
     st.prevStep = stepN;
     const acc = (speed - st.pSpeed) / Math.max(dt, 1e-3); st.pSpeed = speed; st.acc += (acc - st.acc) * Math.min(1, dt * 10);
 
     /* menoleh & berkedip saat diam */
-    const idle = !air && !climb && !walking && !dead;
+    const idle = !air && !climb && !walking && !dead && !lad && !op;
     if (idle) {
       st.idleT += dt;
       if (st.look.t <= 0 && st.idleT > st.nextLook) {
@@ -218,9 +272,9 @@ export async function createCharacter({ heightPx, onStep }) {
     const bd = pure ? 0.24 : 0.14;                                                // atmosfer: kedipan lebih lambat & dalam
     st.blinkT -= dt; if (st.blinkT <= 0) { st.blink = bd; st.blinkT = 2.5 + Math.random() * 3.5; }
     st.blink = Math.max(0, st.blink - dt); const bl = st.blink > 0 ? Math.sin(Math.PI * (1 - Math.min(1, st.blink / bd))) : 0; st.bl = bl;
-    eyes.forEach((e, i) => { e.scale.y = eyeBase[i] * (1 - (pure ? 0.96 : 0.9) * bl); });
+    eyes.forEach((e, i) => { e.scale.y = eyeBase[i] * (1 - (pure ? 0.96 : 0.9) * bl) * (eo < 1 ? Math.max(0.02, eo) : 1); });
     eyesSide[0].position.x = eyeSideX + 0.045 * la * Lk.hx;                    // menoleh di 2D: mata bergeser di wajah
-    eyesAtm[0].position.x = 0.045 + 0.04 * la * Lk.hx; eyesAtm[1].position.x = 0.145 + 0.04 * la * Lk.hx;
+    eyesAtm[0].position.x = 0.065 + 0.014 * la * Lk.hx; eyesAtm[1].position.x = 0.128 + 0.014 * la * Lk.hx;   // bergeser tipis; tetap di dalam kepala
 
     /* ===== target pose (sudut dalam konvensi "ayun + = ke belakang"; diubah ke rotasi Z saat diterapkan) ===== */
     const T = { rootX: 0, rootRx: 0, spRx: 0, chRx: 0, nkRx: 0, hdRx: 0 };
@@ -229,7 +283,13 @@ export async function createCharacter({ heightPx, onStep }) {
     const u = clamp(s.vy / 840, -1, 1), rise = sstep(-0.3, 0.6, u), fast = sstep(500, 1300, -s.vy), fall = sstep(0, 0.7, -u);
     const aLean = walking ? clamp(st.acc / 1400, -0.2, 0.22) : 0;            // condong ke depan saat mempercepat, ke belakang saat melambat
 
-    if (dead) {                                  // ambruk lemas
+    if (op) {                                    // BANGUN: berbaring telentang (mata tertutup) -> duduk -> jongkok -> berdiri sedikit terhuyung
+      const k = clamp(s.rise, 0, 1), wob = Math.sin(t * 7) * 0.07 * sstep(0.7, 0.88, k) * (1 - sstep(0.92, 1, k)), tbl = (a, b = 0) => kfv(a, k) + b;
+      const thAbsL = kfv([-1.57, -1.55, -1.42, -0.95, -0.25, 0], k), thAbsR = kfv([-1.5, -1.5, -1.3, -0.85, -0.2, 0], k), rt = kfv([-1.57, -1.2, -0.5, 0.1, 0.1, 0], k) + wob;
+      A.L = { ar: tbl([0.15, 0.9, 1.4, -0.3, -0.3, 0]), fo: tbl([-0.1, -0.2, -0.35, -0.9, -0.4, -0.1]), hn: 0.1, th: thAbsL - rt, sh: tbl([0.0, 0.15, 0.55, 1.15, 0.35, 0]), pt: tbl([-1.2, -1.1, -0.6, 0, 0, 0]) };
+      A.R = { ar: tbl([0.25, 1.0, 1.25, -0.5, -0.25, 0]), fo: tbl([-0.15, -0.25, -0.4, -1.0, -0.4, -0.1]), hn: 0.1, th: thAbsR - rt, sh: tbl([0.05, 0.2, 0.7, 1.25, 0.4, 0]), pt: tbl([-1.15, -1.0, -0.5, 0, 0, 0]) };
+      Object.assign(T, { rootRx: rt, spRx: tbl([0, 0.12, 0.42, 0.55, 0.2, 0.02]), chRx: tbl([0, 0.1, 0.3, 0.42, 0.15, 0.02]), nkRx: tbl([0.12, 0.3, 0.3, 0.12, 0.04, 0]), hdRx: tbl([0.1, 0.22, 0.2, 0.05, -0.03, 0]) });
+    } else if (dead) {                           // ambruk lemas (cadangan bila ragdoll belum aktif)
       A.L = { ar: 0.5, fo: -0.1, hn: 0.2, th: -1.15, sh: 2.0, pt: 0.5 };
       A.R = { ar: 0.2, fo: -0.2, hn: 0.3, th: -0.9, sh: 1.85, pt: 0.5 };
       Object.assign(T, { rootRx: 0.3, spRx: 0.5, chRx: 0.5, nkRx: 0.3, hdRx: 0.5 });
@@ -248,6 +308,11 @@ export async function createCharacter({ heightPx, onStep }) {
         Object.assign(T, { rootRx: kfv([0, 0.02, 0.1, 0.2, 0.15, 0], k), spRx: kfv([-0.06, 0.04, 0.3, 0.45, 0.25, 0.05], k), chRx: kfv([-0.08, 0.04, 0.25, 0.35, 0.2, 0.04], k),
           nkRx: kfv([-0.12, 0, 0.08, 0.1, 0.12, 0.14], k), hdRx: kfv([-0.2, -0.1, -0.1, -0.05, 0.05, 0.08], k) });
       }
+    } else if (lad) {                            // TALI GANTUNG: tangan-ganti-tangan, lutut terangkat bergantian, kaki menjepit tali, badan ikut berayun
+      const p = TAU * (s.ladP || 0), uL = Math.sin(p), uR = -uL, pl = Math.max(0, uL), pr = Math.max(0, uR);
+      A.L = { ar: -3.0 + 0.8 * pl, fo: -0.05 - 1.25 * pl, hn: -0.1, th: 0.12 - 0.95 * pr, sh: 0.3 + 1.45 * pr, pt: 0.9 - 0.4 * pr };
+      A.R = { ar: -3.0 + 0.8 * pr, fo: -0.05 - 1.25 * pr, hn: -0.1, th: 0.12 - 0.95 * pl, sh: 0.3 + 1.45 * pl, pt: 0.9 - 0.4 * pl };
+      Object.assign(T, { rootRx: -0.06 + 0.04 * (pl + pr), spRx: -0.1 + 0.05 * (pl - pr), chRx: -0.08, nkRx: -0.2, hdRx: -0.3 });
     } else if (air) {
       const jr = sstep(30, 130, speed);                                          // 0 = lompat diam (dua kaki), 1 = lompat sambil berlari (satu kaki memimpin)
       const tk = s.vy > 0 ? 1 - sstep(0, 0.11, st.tAir) : 0;                     // dorongan lepas landas: kaki tolak lurus, jinjit
@@ -272,6 +337,8 @@ export async function createCharacter({ heightPx, onStep }) {
       }
       const lean = lerp(0.07, 0.3, run) + (push ? 0.3 : 0) + aLean + 0.05 * wary, w2 = Math.cos(4 * Math.PI * g0);    // w2: goyang panggul 2x per siklus
       Object.assign(T, { rootRx: lean * 0.2, spRx: lean * 0.4 + 0.015 * w2, chRx: lean * 0.4, nkRx: 0.06 + 0.2 * lean + 0.07 * wary, hdRx: 0.04 - 0.75 * lean + 0.02 * w2 });   // kepala tetap stabil memandang ke depan
+      for (const n of ['L', 'R']) { A[n].ar -= 0.35 * cau; A[n].fo -= 0.3 * cau; }   // lengan sedikit terangkat untuk menjaga keseimbangan
+      T.hdRx += 0.12 * cau; T.nkRx += 0.06 * cau;                                  // kepala menunduk menatap tanah di depan
       if (push) for (const n of ['L', 'R']) { Object.assign(A[n], { ar: n === 'L' ? -1.4 : -1.5, fo: -0.1, hn: -0.2 }); T.hdRx += 0.08; }
     } else {                                     // diam (napas, bergeser bobot, sesekali menoleh)
       const w = Math.sin(t * 0.7);
@@ -279,7 +346,8 @@ export async function createCharacter({ heightPx, onStep }) {
       A.R = { th: -0.02 - 0.025 * w, sh: 0.07 + 0.03 * w, pt: 0, ar: 0.02 - 0.02 * br, fo: -0.2, hn: -0.08 };
       Object.assign(T, { spRx: 0.05 + 0.012 * br, chRx: 0.04 + 0.01 * br, nkRx: 0.14 + 0.05 * wary, hdRx: 0.08 + 0.015 * Math.sin(t * 0.5) });
     }
-    if (!air && !climb && !dead) {               // jongkok pendaratan + mengerem (telapak rata saat menekuk)
+    if (!air && !climb && !dead && !lad && !op) {       // jongkok pendaratan + mengerem (telapak rata saat menekuk); mode atmosfer: selalu sedikit merunduk
+      const sq = st.sq + 0.1 * wary + 0.16 * cau + 0.62 * (s.pre || 0);
       for (const n of ['L', 'R']) {
         A[n].th -= 0.85 * sq + 0.22 * brake; A[n].sh += 1.45 * sq + 0.2 * brake; A[n].ar -= 0.5 * sq + 0.2 * brake;
         A[n].pt = lerp(A[n].pt, 0, clamp(sq * 3, 0, 1));
@@ -288,6 +356,15 @@ export async function createCharacter({ heightPx, onStep }) {
     }
     T.hdRx += la * Lk.vx * 0.7; T.nkRx += la * Lk.vx * 0.3;
 
+    if (s.grab && !air && !climb && !lad && !dead && !op) {                         // MEMEGANG PETI: lengan lurus ke depan, badan condong (dorong) / bersandar ke belakang (tarik), kaki dikuatkan
+      const gd = s.grab.f;
+      for (const n of ['L', 'R']) { A[n].ar = -1.5 + (n === 'L' ? 0.06 : -0.04); A[n].fo = -0.12; A[n].hn = 0; }
+      T.rootRx += gd < 0 ? -0.2 : gd > 0 ? 0.16 : 0.04; T.spRx += gd < 0 ? -0.18 : gd > 0 ? 0.2 : 0.05; T.chRx += gd < 0 ? -0.1 : 0.08; T.hdRx += gd < 0 ? 0.1 : -0.1;
+      if (!walking) { A.L.th -= 0.34; A.L.sh += 0.3; A.R.th += 0.42; A.R.sh += 0.35; T.rootRx += 0.05; }
+    }
+    if (s.slope && !air && !climb && !lad && !dead && !op) {                     // IK sederhana: telapak & badan mengikuti kemiringan tanah (+ = menanjak ke depan)
+      const sl = clamp(s.slope, -0.5, 0.5); for (const n of ['L', 'R']) A[n].pt -= sl * 0.9; T.rootRx += sl * 0.28; T.hdRx -= sl * 0.2;
+    }
     /* ===== pegas (dua sub-langkah supaya stabil) ===== */
     for (const n of ['L', 'R']) A[n].ft = A[n].pt - T.rootRx - A[n].th - A[n].sh;           // telapak mengikuti kemiringan target
     for (let i = 0; i < 3; i++) {
@@ -318,6 +395,10 @@ export async function createCharacter({ heightPx, onStep }) {
     J.root.position.y = lerp(need + st.lift, REST_Y + 0.02, st.airW);                      // di udara pinggul tidak dipaksa menapak
     J.chest.scale.y = 1 + 0.012 * br;
 
+    if (dead && s.ragdoll) {                                                          // ragdoll menimpa pose pegas
+      if (!rag.on) ragStart(s, S); ragStep(dt); ragApply();
+      if (rag.kind === 'rock' || rag.kind === 'gate') { const k = clamp(rag.t / 0.1, 0, 1); holder.scale.set(S * (1 + 0.45 * k), S * (1 - 0.7 * k), S); }   // tertimpa: tubuh gepeng
+    } else rag.on = false;
     /* ===== rambut & ujung kaos (pegas fisik 2D) ===== */
     holder.updateMatrixWorld(true);
     head.getWorldPosition(v3);
@@ -344,7 +425,7 @@ export async function createCharacter({ heightPx, onStep }) {
   }
   function eyesAtmWorld(a, b) {                   // posisi dua bola mata (px scene) + tinggi mata (px) + tingkat kedip 0..1
     holder.updateMatrixWorld(true); eyesAtm[0].getWorldPosition(a); eyesAtm[1].getWorldPosition(b);
-    return { h: 0.2 * S, blink: st.bl || 0 };
+    return { h: 0.066 * S, blink: st.bl || 0 };
   }
   const setPure = on => { if (on === pure) return; pure = on; blk.color.setHex(on ? 0x000000 : 0x020203); };   // mode atmosfer: siluet hitam solid #000000
   return { holder, update, eyeWorld, eyesAtmWorld, setPure, kind: 'limbo-2d', scale: S };
