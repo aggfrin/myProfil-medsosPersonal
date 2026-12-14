@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { eyeMaterial } from './shaders.js';
 
 const TAU = Math.PI * 2;
-const RUN0 = 130, RUN1 = 245;                                 // kecepatan (px/dtk) di mana gaya jalan mulai berubah menjadi lari penuh
+const RUN0 = 70, RUN1 = 165;                                 // kecepatan (px/dtk) di mana gaya jalan mulai berubah menjadi lari penuh
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
