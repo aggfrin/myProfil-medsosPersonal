@@ -292,20 +292,11 @@ html:not(.limbo-on) .limbo-pad { display: none !important; }
 
 .limbo-veil { position: fixed; inset: 0; z-index: 9997; background: #000; pointer-events: none; }   /* latar gelap pembuka (di bawah kanvas) */
 .limbo-fade { position: fixed; inset: 0; z-index: 9999; background: #000; opacity: 0; pointer-events: none; }  /* layar hitam saat lewat pintu */
-.limbo-tap {
-  position: fixed; left: 50%; top: calc(50% + 150px); transform: translateX(-50%); z-index: 10000; pointer-events: none;
-  color: #ececec; font: 800 13px "Manrope", sans-serif; letter-spacing: .42em; padding-left: .42em; white-space: nowrap;
-  text-shadow: 0 0 14px rgba(255, 255, 255, .35); opacity: 0;
-}
-.limbo-tap.show { animation: tapPulse 1.7s ease-in-out infinite; }
-@keyframes tapPulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+
 html.limbo-intro { cursor: pointer; }
 html.limbo-intro .page { will-change: transform; }
 html.limbo-intro .limbo-pad, html.limbo-intro .limbo-hud, html.limbo-intro .limbo-mute, html.limbo-intro .limbo-reset { display: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  
-  .limbo-tap.show { animation: none; opacity: 1; }
-}
+
 html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya berguna di mode gelap */
 /* =========================================
    LIMBO — CINEMATIC EDITORIAL OPENING
@@ -334,89 +325,21 @@ html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya be
 /* Tampilan HP */
 
 /* Petunjuk klik berada di atas opening */
-.limbo-tap {
-  z-index: 10005 !important;
-  position: fixed;
-  letter-spacing: .28em;
-  font-size: 11px;
-  color: #d8b879;
-  text-shadow: 0 0 25px rgba(176,138,75,.65);
-  animation: tapPulse 1.8s ease-in-out infinite;
-}
-
-@keyframes tapPulse {
-  0%, 100% { opacity: .55; }
-  50% { opacity: 1; }
-}
 
 /* ===================================
    LIMBO — OPENING INTERACTION
 =================================== */
 
 /* TAP harus berada di atas splash */
-.limbo-tap {
-  z-index: 10005 !important;
-  cursor: pointer;
-  pointer-events: none;
-  letter-spacing: .32em;
-  color: #d8b879;
-  text-shadow: 0 0 25px rgba(176,138,75,.65);
-}
 
-.limbo-tap.show {
-  animation: tapReveal 1.1s cubic-bezier(.16,1,.3,1) both,
-             tapPulse 2s ease-in-out 1.1s infinite;
-}
-
-@keyframes tapReveal {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
-  }
-}
 /* REFINED EDITORIAL OPENING */
 
 /* Portrait lebih kecil dan elegan */
 
 /* TAP harus selalu di atas foto dan opening */
-.limbo-tap {
-  position: fixed !important;
-  z-index: 10005 !important;
-  bottom: 8% !important;
-  left: 50% !important;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
 
 /* Tampilan ponsel */
-@media (max-width: 700px) {
-  
 
-  
-
-  
-
-  
-
-  
-
-  
-
-  .limbo-tap {
-    bottom: 5% !important;
-  }
-}
-.limbo-tap.show {
-  opacity: 1 !important;
-  visibility: visible !important;
-  z-index: 10005 !important;
-}
 /* =====================================================================================
    MODE ATMOSFER (pengganti mode gelap): siluet hitam pekat di depan, abu-abu berlapis di belakang.
    Semua aturan di bawah HANYA berlaku di html.limbo-dark — mode terang tidak tersentuh.
@@ -545,32 +468,6 @@ html:not(.limbo-dark) .lp-grab { display: none !important; }
    - petunjuk "putar perangkat" pindah ke atas, tidak menimpa teks/foto/TAP, dan hilang setelah opening selesai
    ===================================================================== */
 
-.limbo-tap {
-  left: 0;
-  right: 0;
-  width: 100%;
-  margin: 0;
-  padding: 0 0 0 .3em;
-  box-sizing: border-box;
-  transform: none;
-  text-align: center;
-  white-space: nowrap;
-}
-@keyframes tapReveal {            /* hanya translateY: tidak lagi merusak posisi horizontal */
-  from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
-  to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
-}
-@media (max-width: 700px) {
-  
-  
-  
-  
-  
-  
-  
-  .limbo-tap { top: calc(50% + min(26vw, 110px) + 40px); bottom: auto; font-size: 12px; letter-spacing: .3em; }
-}
-
 /* ENDING: kontrol layar & petunjuk memudar agar adegan bersih */
 html.limbo-ending .limbo-pad, html.limbo-ending .limbo-hud, html.limbo-ending .limbo-reset, html.limbo-ending .limbo-retry {
   opacity: 0 !important; pointer-events: none !important; transition: opacity 1.6s ease;
@@ -610,15 +507,7 @@ html.limbo-on { touch-action: none; overscroll-behavior: none; -webkit-tap-highl
 }
 
 /* splash di HP landscape / layar pendek: semua muat tanpa terpotong */
-@media (max-height: 520px) and (orientation: landscape) {
-  
-  
-  
-  
-  
-  
-  .limbo-tap { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); font-size: 11px; }
-}
+
 /* layar sangat lebar / desktop besar: isi splash tidak tercerai-berai */
 
 /* kartu & halaman profil nyaman di semua lebar */
@@ -724,9 +613,9 @@ img { max-width: 100%; }
 }
 
 /* TAP DISINI: selalu di dasar layar (sebelumnya menimpa foto & teks opening) */
-.limbo-tap { top: auto !important; bottom: max(30px, calc(env(safe-area-inset-bottom, 0px) + 22px)); left: 0; right: 0; width: 100%; text-align: center; font-size: 12px; }
+
 .limbo-splash { padding-bottom: calc(max(28px, env(safe-area-inset-bottom, 0px)) + 52px); }
-@media (max-height: 520px) and (orientation: landscape) { .limbo-tap { bottom: max(12px, env(safe-area-inset-bottom, 0px)); font-size: 11px; } .limbo-splash { padding-bottom: 40px; } }
+@media (max-height: 520px) and (orientation: landscape) {  .limbo-splash { padding-bottom: 40px; } }
 
 /* judul pembuka mode atmosfer: tidak melebar keluar layar & tidak menimpa kolom tombol */
 #limbo-title { top: max(16vh, calc(var(--ui-top) + 90px)); padding: 0 clamp(16px, 5vw, 60px); box-sizing: border-box; }
@@ -739,3 +628,35 @@ img { max-width: 100%; }
 .vic-banner { top: clamp(120px, 28%, 300px); width: min(92vw, 980px); }
 .vic-banner h2 { font-size: clamp(24px, 6.2vw, 84px); letter-spacing: .03em; overflow-wrap: anywhere; }
 .vic-banner p { padding: 0 8px; }
+
+/* =====================================================================
+   TAP DISINI — SATU definisi (aturan lama yang saling bertabrakan sudah dihapus).
+   Pakai properti `translate` untuk animasi, jadi tidak pernah bentrok dengan posisi.
+   ===================================================================== */
+.limbo-tap {
+  position: fixed; left: 0; right: 0; top: auto; width: 100%; margin: 0; box-sizing: border-box; transform: none;
+  bottom: max(30px, calc(env(safe-area-inset-bottom, 0px) + 22px)); z-index: 10005;
+  padding: 0 0 0 .32em; text-align: center; white-space: nowrap; pointer-events: none;
+  color: #d8b879; font: 700 12px "Manrope", sans-serif; letter-spacing: .32em; text-shadow: 0 0 25px rgba(176, 138, 75, .65);
+  opacity: 0;
+}
+.limbo-tap.show { animation: tapReveal 1.1s cubic-bezier(.16, 1, .3, 1) both, tapPulse 2s ease-in-out 1.1s infinite; }
+@keyframes tapReveal { from { opacity: 0; translate: 0 18px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+@keyframes tapPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (max-width: 700px) { .limbo-tap { font-size: 11px; letter-spacing: .28em; padding-left: .28em; } }
+@media (max-height: 520px) and (orientation: landscape) { .limbo-tap { bottom: max(12px, env(safe-area-inset-bottom, 0px)); font-size: 11px; } }
+@media (prefers-reduced-motion: reduce) { .limbo-tap.show { animation: none; opacity: 1; } }
+
+/* =====================================================================
+   TOMBOL SENTUH KANAN (PEGANG / MASUK / LOMPAT) — disusun dengan grid, tidak lagi saling menumpuk.
+   Kiri: MASUK di atas, PEGANG di bawah (PEGANG hanya di mode atmosfer) | Kanan: LOMPAT besar.
+   ===================================================================== */
+.limbo-pad { --b-s: 58px; --b-j: 84px; }
+.lp-btns { width: auto; height: auto; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; grid-template-areas: "enter jump" "grab jump"; align-items: end; justify-items: end; gap: 10px 12px; }
+.lp-btns .lp-b { position: relative; inset: auto; left: auto; right: auto; top: auto; bottom: auto; display: grid; place-items: center; box-sizing: border-box; font-size: 9px; letter-spacing: .05em; line-height: 1; white-space: nowrap; }
+.lp-btns .lp-enter { grid-area: enter; width: var(--b-s); height: var(--b-s); }
+.lp-btns .lp-grab  { grid-area: grab;  width: var(--b-s); height: var(--b-s); }
+.lp-btns .lp-jump  { grid-area: jump;  width: var(--b-j); height: var(--b-j); align-self: end; font-size: 10px; }
+@media (pointer: coarse) and (max-width: 420px) { .limbo-pad { --b-s: 52px; --b-j: 76px; } .lp-btns { gap: 8px 10px; } }
+@media (pointer: coarse) and (max-height: 460px) { .limbo-pad { --b-s: 46px; --b-j: 66px; } .lp-btns { gap: 6px 8px; } .lp-btns .lp-b { font-size: 8px; } }
+@media (pointer: coarse) and (min-width: 768px) and (min-height: 600px) { .limbo-pad { --b-s: 72px; --b-j: 100px; } .lp-btns .lp-b { font-size: 11px; } }
