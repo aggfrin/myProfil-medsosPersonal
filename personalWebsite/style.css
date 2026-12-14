@@ -850,46 +850,6 @@ html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya be
   animation: tapPulse 1.8s ease-in-out infinite;
 }
 
-/* Petunjuk memiringkan HP */
-.limbo-orientation {
-  display: none;
-}
-
-@media (max-width: 900px) and (pointer: coarse) and (orientation: portrait) {
-  .limbo-orientation {
-    display: flex;
-    position: fixed;
-    z-index: 10006;
-    left: 50%;
-    bottom: 24px;
-    transform: translateX(-50%);
-    width: min(88%, 340px);
-    padding: 15px 18px;
-    gap: 12px;
-    align-items: center;
-    border: 1px solid rgba(176,138,75,.35);
-    background: rgba(8,13,11,.92);
-    backdrop-filter: blur(16px);
-    color: #d8b879;
-    font: 600 10px/1.5 sans-serif;
-    letter-spacing: .12em;
-    box-shadow: 0 12px 40px rgba(0,0,0,.35);
-  }
-
-  .limbo-orientation small {
-    display: block;
-    color: rgba(255,255,255,.65);
-    font-size: 10px;
-    font-weight: 400;
-    letter-spacing: .02em;
-  }
-
-  .orientation-icon {
-    font-size: 27px;
-    animation: rotatePhone 2s ease-in-out infinite;
-  }
-}
-
 @keyframes cinematicFade {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -938,16 +898,10 @@ html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya be
   50% { opacity: 1; }
 }
 
-@keyframes rotatePhone {
-  0%, 100% { transform: rotate(0); }
-  50% { transform: rotate(90deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .limbo-splash *,
   .limbo-splash::before,
-  .limbo-splash::after,
-  .limbo-orientation * {
+  .limbo-splash::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
   }
@@ -982,60 +936,6 @@ html:not(.limbo-dark) .limbo-reset { display: none; }   /* RAPIKAN TEKS hanya be
     transform: translateY(0);
     filter: blur(0);
   }
-}
-
-/* Petunjuk orientasi perangkat */
-.limbo-orientation {
-  display: none;
-}
-
-@media (max-width: 900px)
-  and (pointer: coarse)
-  and (orientation: portrait) {
-
-  .limbo-orientation {
-    display: flex;
-    position: fixed;
-    z-index: 10006;
-    left: 50%;
-    bottom: 22px;
-    transform: translateX(-50%);
-    width: min(88%, 340px);
-    box-sizing: border-box;
-    align-items: center;
-    gap: 14px;
-    padding: 15px 18px;
-    border: 1px solid rgba(176,138,75,.35);
-    border-radius: 8px;
-    background: rgba(8,13,11,.94);
-    backdrop-filter: blur(18px);
-    box-shadow: 0 15px 45px rgba(0,0,0,.4);
-    color: #d8b879;
-  }
-
-  .limbo-orientation strong {
-    display: block;
-    font: 600 10px sans-serif;
-    letter-spacing: .17em;
-    margin-bottom: 4px;
-  }
-
-  .limbo-orientation small {
-    display: block;
-    color: rgba(255,255,255,.65);
-    font: 400 10px/1.5 sans-serif;
-    letter-spacing: .02em;
-  }
-
-  .orientation-icon {
-    font-size: 28px;
-    animation: rotatePhone 2s ease-in-out infinite;
-  }
-}
-
-@keyframes rotatePhone {
-  0%, 100% { transform: rotate(0); }
-  50% { transform: rotate(90deg); }
 }
 /* REFINED EDITORIAL OPENING */
 
@@ -1195,3 +1095,191 @@ html.limbo-dark .social-info h2 { color: #dfe2e4; }
 html.limbo-dark .follow-link { background: #000; color: #d5d8da; box-shadow: inset 0 0 0 1px #6f7376; }
 html.limbo-dark .profile-picture { background: #000; box-shadow: none; }
 html.limbo-dark .profile-picture img, html.limbo-dark .mobile-legends .social-icon img { filter: grayscale(1) contrast(1.12) brightness(.85); }
+/* =====================================================================================
+   MODE ATMOSFER v2 — koridor teka-teki. Semua aturan HANYA berlaku di html.limbo-dark; mode terang tidak tersentuh.
+   Dokumen dibuat lebar (--limbo-w, diisi main.js) supaya koridor rintangan cukup panjang; kamera menggulir ke samping.
+   ===================================================================================== */
+html.limbo-dark body { min-width: var(--limbo-w, 100vw); padding: 56px 110px 330px; }          /* ruang kosong 330px di dasar = koridor rintangan */
+html.limbo-dark .page { width: min(100%, 1120px); }
+html.limbo-dark .social-list { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(22px, 3.4vw, 56px); row-gap: 84px; align-items: start; }
+html.limbo-dark .social-card:nth-child(-n+2) { align-self: start; margin-top: 150px; }          /* IG & FB rendah, GitHub & ML tinggi (semua lebar layar) */
+html.limbo-dark .share-website { margin-top: 96px; }
+html.limbo-dark .main-footer { margin-top: 84px; }
+
+/* SEGEL: foto profil, ikon & tombol tautan baru muncul setelah semua rintangan & teka-teki diselesaikan */
+html.limbo-dark .profile-picture { transition: transform .4s ease, box-shadow .4s ease, opacity 3s ease .4s; }
+html.limbo-dark .social-icon { transition: transform .35s ease, opacity 3s ease .8s; }
+html.limbo-dark .follow-link { transition: opacity 3s ease 1.2s, filter .3s ease, transform .3s ease; }
+html.limbo-dark.limbo-sealed .profile-picture,
+html.limbo-dark.limbo-sealed .social-icon,
+html.limbo-dark.limbo-sealed .follow-link { opacity: 0 !important; pointer-events: none; transition-delay: 0s; }
+
+/* tombol ULANGI TEKA-TEKI (juga untuk layar sentuh) */
+.limbo-retry {
+  position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 42px); right: 12px; z-index: 10000; cursor: pointer; padding: 8px 12px;
+  border: 1px solid rgba(255,255,255,.45); background: rgba(0,0,0,.62); color: #e8e8e8; font: 700 9px "DM Sans", sans-serif; letter-spacing: .12em; border-radius: 999px;
+}
+html:not(.limbo-dark) .limbo-retry, html.limbo-intro .limbo-retry { display: none !important; }
+
+/* ===== MODE ATMOSFER v3: indeks tersegel, perayaan, indeks turun ===== */
+html.limbo-dark.limbo-sealed .page { opacity: 0; pointer-events: none; }                       /* indeks tidak tampil sebelum semua teka-teki selesai */
+html.limbo-dark.limbo-revealed .social-card:nth-child(-n+2) { margin-top: 0; }               /* setelah selesai: kartu & ikon lurus kembali */
+html.limbo-dark .page { transform-origin: 0 0; }
+
+#limbo-confetti { position: fixed; inset: 0; z-index: 10001; pointer-events: none; }
+.vic-banner { position: fixed; left: 50%; top: 24%; z-index: 10002; pointer-events: none; text-align: center; opacity: 0; transform: translate(-50%, -50%) scale(.4); width: min(92vw, 980px); color: #26332f; }
+.vic-banner.show { animation: vicIn .95s cubic-bezier(.2, 1.35, .3, 1) forwards; }
+.vic-banner.out { animation: vicOut .9s ease forwards; }
+.vic-banner .vb-stars { font-size: clamp(16px, 3vw, 30px); letter-spacing: .5em; color: #b08a4b; text-shadow: 0 0 18px rgba(255, 220, 120, .8); animation: vicTwinkle 1.4s ease-in-out infinite; }
+.vic-banner h2 { margin: 6px 0 8px; font: 800 clamp(30px, 7vw, 84px)/1 "Manrope", sans-serif; letter-spacing: .05em; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(100deg, #9a7230 18%, #fff0b0 42%, #c99a43 58%, #9a7230 82%); background-size: 240% 100%; animation: vicShine 2.6s linear infinite; filter: drop-shadow(0 6px 20px rgba(110, 80, 20, .4)); }
+.vic-banner p { margin: 0 0 6px; font: 700 clamp(12px, 2vw, 22px)/1.4 "DM Sans", sans-serif; color: #26332f; text-shadow: 0 1px 12px rgba(255, 255, 255, .9); }
+.vic-banner small { font: 600 clamp(10px, 1.3vw, 14px) "DM Sans", sans-serif; letter-spacing: .14em; color: #496657; text-transform: uppercase; }
+@keyframes vicIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.35) rotate(-4deg); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } }
+@keyframes vicOut { to { opacity: 0; transform: translate(-50%, -62%) scale(.92); } }
+@keyframes vicShine { to { background-position: -240% 0; } }
+@keyframes vicTwinkle { 50% { opacity: .55; } }
+
+/* warna kembali seperti mode terang: lapisan krem-hijau menutupi suasana gelap perlahan */
+#limbo-warm { display: none; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 4.2s ease;
+  background: radial-gradient(ellipse at 12% 10%, rgba(194, 214, 196, .6), transparent 40%), radial-gradient(ellipse at 90% 85%, rgba(220, 226, 207, .7), transparent 38%), radial-gradient(ellipse at 50% 0%, rgba(255, 236, 170, .55), transparent 55%), #f3f6f1; }
+html.limbo-dark #limbo-warm { display: block; }
+html.limbo-warm #limbo-warm { opacity: .95; }
+html.limbo-dark #limbo-fx { transition: opacity 3.2s ease; }
+html.limbo-warm #limbo-fx { opacity: .16; }
+
+/* indeks diturunkan seperti lift mesin: berhenti-jalan, lalu mendarat dengan sedikit memantul */
+@keyframes indexDescend {
+  0%   { transform: translateY(-118vh); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+  10%  { transform: translateY(-118vh); animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  28%  { transform: translateY(-84vh);  }
+  34%  { transform: translateY(-84vh);  animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  52%  { transform: translateY(-47vh);  }
+  58%  { transform: translateY(-47vh);  animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  78%  { transform: translateY(-8vh);   }
+  83%  { transform: translateY(-8vh);   animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  92%  { transform: translateY(1.6vh);  animation-timing-function: ease-out; }
+  96%  { transform: translateY(-.7vh);  animation-timing-function: ease-in-out; }
+  100% { transform: translateY(0); }
+}
+html.limbo-descend .page { animation: indexDescend 5.2s linear both; }
+
+/* ===== PEMBUKAAN mode atmosfer (gaya Limbo): judul pucat menyatu di langit, tanpa menu/tombol ===== */
+#limbo-title { position: fixed; left: 0; right: 0; top: 13vh; z-index: 9999; text-align: center; pointer-events: none; opacity: 0; transition: opacity 4.2s ease; color: #dfe3e6; }
+html:not(.limbo-dark) #limbo-title { display: none; }
+#limbo-title.show { opacity: .92; }
+#limbo-title.out { opacity: 0; transition: opacity 1.8s ease; }
+#limbo-title h1 { margin: 0; font: 500 clamp(26px, 5.6vw, 76px)/1 "Cormorant Garamond", serif; letter-spacing: .42em; padding-left: .42em; color: #e6e9eb; text-shadow: 0 0 28px rgba(210, 220, 230, .35), 0 2px 2px rgba(0, 0, 0, .35); }
+#limbo-title p { margin: 16px 0 0; font: 600 clamp(9px, 1.1vw, 13px) "DM Sans", sans-serif; letter-spacing: .6em; padding-left: .6em; color: #9aa2a8; }
+#limbo-title .lt-hint { position: fixed; right: 6vw; bottom: 16vh; font: 300 42px/1 "DM Sans", sans-serif; color: rgba(225, 230, 235, .0); font-style: normal; transition: color 3s ease; }
+#limbo-title.hint .lt-hint { color: rgba(225, 230, 235, .38); animation: ltHint 2.4s ease-in-out infinite; }
+@keyframes ltHint { 50% { transform: translateX(10px); opacity: .5; } }
+
+/* tombol PEGANG (tarik/dorong peti) hanya di mode atmosfer */
+html:not(.limbo-dark) .lp-grab { display: none !important; }
+
+
+/* =====================================================================
+   PERBAIKAN TAMPILAN AWAL — HP posisi LURUS (portrait)
+   - splash memakai tinggi layar dinamis (bar alamat HP tidak memotong)
+   - "TAP DISINI" benar-benar di tengah (animasi lama menimpa translateX(-50%) sehingga bergeser ke kanan)
+   - petunjuk "putar perangkat" pindah ke atas, tidak menimpa teks/foto/TAP, dan hilang setelah opening selesai
+   ===================================================================== */
+.limbo-splash {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.limbo-tap {
+  left: 0;
+  right: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0 .3em;
+  box-sizing: border-box;
+  transform: none;
+  text-align: center;
+  white-space: nowrap;
+}
+@keyframes tapReveal {            /* hanya translateY: tidak lagi merusak posisi horizontal */
+  from { opacity: 0; transform: translateY(18px); filter: blur(8px); }
+  to   { opacity: 1; transform: translateY(0);    filter: blur(0); }
+}
+@media (max-width: 700px) {
+  .limbo-splash { place-items: center; }
+  .ls-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    justify-items: center;
+    align-content: center;
+    gap: clamp(18px, 4.5vh, 30px);
+    width: min(88%, 420px);
+    margin: 0 auto;
+    text-align: center;
+  }
+  .ls-photo { grid-row: 1; width: min(52vw, 220px); height: auto; aspect-ratio: 1 / 1; transform: none; margin: 0 auto; }
+  .ls-copy { grid-row: 2; display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .ls-title { font-size: clamp(38px, 12vw, 62px); line-height: 1.04; text-align: center; overflow-wrap: anywhere; }
+  .ls-name { margin-top: 14px; font-size: 10px; text-align: center; }
+  .ls-rule { margin: 18px auto 0; }
+  .limbo-tap { top: calc(50% + min(26vw, 110px) + 40px); bottom: auto; font-size: 12px; letter-spacing: .3em; }
+}
+
+/* ENDING: kontrol layar & petunjuk memudar agar adegan bersih */
+html.limbo-ending .limbo-pad, html.limbo-ending .limbo-hud, html.limbo-ending .limbo-reset, html.limbo-ending .limbo-retry {
+  opacity: 0 !important; pointer-events: none !important; transition: opacity 1.6s ease;
+}
+
+
+/* =====================================================================
+   NYAMAN DI PERANGKAT APA PUN & ORIENTASI APA PUN
+   HP portrait / landscape, tablet, laptop, desktop, layar sentuh hibrida, controller
+   ===================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.limbo-on { touch-action: manipulation; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+.limbo-pad, .limbo-pad * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* kontrol sentuh: ukuran mengikuti layar; tidak menutupi tengah layar */
+.limbo-pad { padding-bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 14px)); }
+@media (pointer: coarse) and (max-width: 420px) {                         /* HP portrait sempit */
+  .lp-stick { width: 112px; height: 112px; } .lp-knob { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+  .lp-btns { width: 150px; height: 112px; } .lp-jump { width: 78px; height: 78px; } .lp-enter { width: 58px; height: 58px; }
+}
+@media (pointer: coarse) and (max-height: 460px) {                        /* HP landscape: pendek, kontrol lebih kecil & lebih ke pinggir */
+  .limbo-pad { padding-bottom: max(12px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .lp-stick { width: 96px; height: 96px; } .lp-knob { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+  .lp-btns { width: 136px; height: 96px; } .lp-jump { width: 68px; height: 68px; } .lp-enter { width: 52px; height: 52px; top: 0; }
+  .lp-b { font-size: 9px; }
+}
+@media (pointer: coarse) and (min-width: 768px) and (min-height: 600px) {  /* tablet: kontrol lebih besar */
+  .lp-stick { width: 150px; height: 150px; } .lp-knob { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+  .lp-btns { width: 200px; height: 150px; } .lp-jump { width: 102px; height: 102px; } .lp-enter { width: 78px; height: 78px; }
+  .lp-b { font-size: 12px; }
+}
+
+/* tombol atas (suara, rapikan, ulangi) tidak saling menimpa pada layar sempit */
+@media (max-width: 480px) {
+  .limbo-mute { right: auto; left: max(12px, env(safe-area-inset-left, 0px)); }
+  .limbo-retry { right: max(12px, env(safe-area-inset-right, 0px)); }
+  .limbo-reset { right: max(12px, env(safe-area-inset-right, 0px)); }
+}
+
+/* splash di HP landscape / layar pendek: semua muat tanpa terpotong */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ls-content { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(18px, 4vw, 48px); width: min(900px, 90%); text-align: left; }
+  .ls-photo { width: min(34vh, 150px); height: auto; aspect-ratio: 1 / 1; grid-row: auto; transform: none; }
+  .ls-copy { grid-row: auto; display: block; }
+  .ls-title { font-size: clamp(26px, 7vh, 44px); line-height: 1.05; }
+  .ls-name { margin-top: 8px; font-size: 9px; }
+  .ls-rule { margin: 12px 0 0; }
+  .limbo-tap { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); font-size: 11px; }
+}
+/* layar sangat lebar / desktop besar: isi splash tidak tercerai-berai */
+@media (min-width: 1500px) { .ls-content { width: min(1180px, 74%); } }
+
+/* kartu & halaman profil nyaman di semua lebar */
+.page { max-width: 100%; }
+img { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) { html.limbo-on { scroll-behavior: auto; } }
