@@ -86,6 +86,14 @@ function drawNear(g, W, H, r, sc) {
   }
 }
 
+/* Siluet DEPAN yang sangat blur (di depan kamera, di luar fokus): rumput tipis di dasar & ranting menggantung di atas.
+   Ciri khas Limbo: kedalaman bidang ekstrem — benda terdekat jadi bayangan kabur yang membingkai layar. */
+function drawFgBottom(g, W, H, r, sc) {
+  for (let x = 0; x < W; x += (16 + r() * 30) * sc) {
+    const h = (H * 0.6) * (0.35 + r() * 0.65), w = (2.5 + r() * 3) * sc, lean = (r() - 0.5) * 16 * sc;
+    g.beginPath(); g.moveTo(x - w, H + 10); g.quadraticCurveTo(x - w * 0.4 + lean * 0.3, H - h * 0.55, x + lean, H - h); g.quadraticCurveTo(x + w * 0.4 + lean * 0.3, H - h * 0.5, x + w, H + 10); g.closePath(); g.fill();
+  }
+}
 /* top/bot: gradasi vertikal tiap lapisan (bawah lebih terang = kabut menggenang). base: tinggi garis tanah (x tinggi layar). f: parallax vertikal, fx: horizontal. */
 const SPECS = [
   { top: '#6c7073', bot: '#b2b5b8', base: 0.78, f: 0.03, fx: 0.05, blur: 4, draw: drawCliffs },
@@ -109,7 +117,58 @@ export function createAtmosphere() {
     g.putImageData(im, 0, 0); grain.style.backgroundImage = `url(${c.toDataURL()})`;
   }
 
-  let W = 0, H = 0, layers = [], fog = null, dust = [], dirty = true, timer = 0, gT = 0;
+  /* ----- EFEK PARTIKEL (koordinat dunia; digambar di kanvas depan dengan zoom kamera) -----
+     splash: cipratan HITAM saat mati (tanpa bekas) | puff: debu | spark: percikan | chip: serpihan batu */
+  const P = [], rnd2 = (a, b) => a + Math.random() * (b - a);
+  function splash(x, y, dir, gy) {
+    for (let i = 0; i < 120; i++) {
+      const big = i < 22, a = -Math.PI / 2 + rnd2(-1.5, 1.5) + dir * 0.3, sp = rnd2(80, 520) * (big ? 1.15 : 1);
+      P.push({ k: 'drop', x: x + rnd2(-6, 6), y: y + rnd2(-9, 9), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: big ? rnd2(3, 6.5) : rnd2(1, 3.4), gy, life: 1.4, age: 0 });
+    }
+    for (let i = 0; i < 26; i++) P.push({ k: 'mist', x: x + rnd2(-8, 8), y: y + rnd2(-10, 8), vx: rnd2(-90, 90), vy: rnd2(-140, -10), r: rnd2(6, 15), life: rnd2(0.5, 1.0), age: 0 });
+  }
+  function puff(x, y, n = 4, power = 1) {
+    for (let i = 0; i < n; i++) P.push({ k: 'puff', x: x + rnd2(-5, 5) * power, y: y + rnd2(-2, 1), vx: rnd2(-26, 26) * power, vy: rnd2(-22, -4) * power, r: rnd2(2.5, 5.5) * (0.7 + 0.4 * power), life: rnd2(0.55, 1.1), age: 0 });
+  }
+  function sparks(x, y, n = 8, power = 1, dir = 0) {
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + rnd2(-1.1, 1.1) + dir * 0.9, sp = rnd2(70, 300) * power; P.push({ k: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: rnd2(0.25, 0.7), age: 0, gy: y + 4 }); }
+  }
+  function chips(x, y, n = 10) {
+    for (let i = 0; i < n; i++) P.push({ k: 'chip', x: x + rnd2(-14, 14), y, vx: rnd2(-170, 170), vy: rnd2(-380, -90), r: rnd2(1.2, 3.2), life: 1.2, age: 0, gy: y + 8 });
+  }
+  function clearFx() { P.length = 0; }
+  function drawFx(ctx, dt, cam) {
+    const z = cam.z, sxp = x => (x - cam.x) * z, syp = y => (y - cam.y) * z;
+    ctx.lineCap = 'round';
+    for (let i = P.length - 1; i >= 0; i--) {
+      const q = P[i]; q.age += dt; if (q.age >= q.life) { P.splice(i, 1); continue; }
+      const f = q.age / q.life;
+      if (q.k === 'puff') {
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.97; q.vy *= 0.96; const r = q.r * (1 + f * 2.2) * z;
+        const g = ctx.createRadialGradient(sxp(q.x), syp(q.y), 0, sxp(q.x), syp(q.y), r); g.addColorStop(0, `rgba(205,209,213,${0.34 * (1 - f)})`); g.addColorStop(1, 'rgba(205,209,213,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sxp(q.x), syp(q.y), r, 0, TAU); ctx.fill();
+      } else if (q.k === 'mist') {
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.94; q.vy *= 0.94; const r = q.r * (1 + f) * z;
+        ctx.globalAlpha = 0.55 * (1 - f); ctx.fillStyle = '#020203'; ctx.beginPath(); ctx.arc(sxp(q.x), syp(q.y), r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      } else if (q.k === 'drop') {
+        q.vy += 1500 * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+        if (q.y >= q.gy) { q.y = q.gy; q.vy = 0; q.vx = 0; q.age = Math.max(q.age, q.life - 0.18); }     // jatuh ke tanah: lenyap cepat, tidak meninggalkan bekas
+        ctx.globalAlpha = Math.min(1, (1 - f) * 2.2); ctx.strokeStyle = '#030304'; ctx.lineWidth = Math.max(1, q.r * 2 * z);
+        ctx.beginPath(); ctx.moveTo(sxp(q.x), syp(q.y)); ctx.lineTo(sxp(q.x - q.vx * 0.024), syp(q.y - q.vy * 0.024)); ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (q.k === 'spark') {
+        q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > q.gy) { q.y = q.gy; q.vy *= -0.3; q.vx *= 0.6; }
+        ctx.globalAlpha = 1 - f; ctx.strokeStyle = f < 0.4 ? '#fff6d8' : '#ffb347'; ctx.lineWidth = Math.max(1, 1.6 * z * (1 - f * 0.5));
+        ctx.beginPath(); ctx.moveTo(sxp(q.x), syp(q.y)); ctx.lineTo(sxp(q.x - q.vx * 0.035), syp(q.y - q.vy * 0.035)); ctx.stroke(); ctx.globalAlpha = 1;
+      } else {                                                                                            // chip
+        q.vy += 1700 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > q.gy) { q.y = q.gy; q.vy *= -0.35; q.vx *= 0.7; }
+        ctx.globalAlpha = Math.min(1, (1 - f) * 2); ctx.fillStyle = '#050506'; ctx.beginPath(); ctx.arc(sxp(q.x), syp(q.y), q.r * z, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  let hookT = -1;                                                // pancingan visual: cahaya redup melesat di kejauhan lalu hilang di balik pepohonan
+  const hook = () => { if (hookT === -1) hookT = 0; }, resetHook = () => { hookT = -1; };
+  let W = 0, H = 0, layers = [], fog = null, dust = [], dirty = true, timer = 0, gT = 0, fogT = 0, dustT = 0, gustX = 0, fgB = null, fgT = null, scratch = { x: 0, life: 0 }, flick = 0;
 
   function build() {
     dirty = false; if (!W || !H) return;
@@ -126,6 +185,11 @@ export function createAtmosphere() {
       else { const k = 1 / (1 + sp.blur * sc * 0.6), s = make('canvas'); s.width = Math.ceil(LW * k); s.height = Math.ceil((LH + PAD) * k); s.getContext('2d').drawImage(t, 0, 0, s.width, s.height); o.drawImage(s, 0, 0, LW, LH + PAD); }
       return { ...sp, c, LW, LH, PAD };
     });
+    const blurTo = (src, px) => { const c = make('canvas'); c.width = src.width; c.height = src.height; const o = c.getContext('2d');
+      if ('filter' in o) { o.filter = `blur(${px.toFixed(1)}px)`; o.drawImage(src, 0, 0); } else { const k = 0.18, s = make('canvas'); s.width = Math.ceil(src.width * k); s.height = Math.ceil(src.height * k); s.getContext('2d').drawImage(src, 0, 0, s.width, s.height); o.drawImage(s, 0, 0, src.width, src.height); } return c; };
+    { const bh = Math.ceil(H * 0.2), th = Math.ceil(H * 0.34), a = make('canvas'), b = make('canvas'); a.width = b.width = LW; a.height = bh; b.height = th;
+      let g0 = a.getContext('2d'); g0.fillStyle = '#030304'; drawFgBottom(g0, LW, bh, mulberry(51), sc); fgB = blurTo(a, 7 * sc);
+      fgT = null; }                                                       // ranting menggantung di atas dihapus
     const FW = Math.ceil(W * 2), FH = Math.ceil(H * 0.45), r = mulberry(9);        // tekstur kabut yang bisa diulang horizontal
     fog = make('canvas'); fog.width = FW; fog.height = FH; const g = fog.getContext('2d');
     for (let i = 0; i < 18; i++) {
@@ -153,8 +217,21 @@ export function createAtmosphere() {
   };
 
   /* t: detik, dt: selang frame, sy: scrollY, px: posisi x pemain (px halaman), docW: lebar dokumen */
-  function draw(t, dt, sy, px, docW) {
+  function drawHook(dt) {
+    if (hookT < 0) return; hookT += dt; const D = 2.2, u = hookT / D; if (u >= 1) { hookT = -2; return; }
+    const e = u * u * (3 - 2 * u), x = W * (0.58 + 0.56 * e), y = H * 0.5 + Math.sin(u * 11) * H * 0.012 - u * H * 0.03, a = Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 1.5;
+    bx.save(); bx.globalCompositeOperation = 'screen';
+    for (let k = 0; k < 9; k++) {                                                    // jejak
+      const f = k / 9, tx = x - f * W * 0.07 * (0.4 + u), g = bx.createRadialGradient(tx, y, 0, tx, y, (34 - 24 * f) * (H / 720));
+      g.addColorStop(0, `rgba(236,242,250,${0.34 * a * (1 - f)})`); g.addColorStop(1, 'rgba(236,242,250,0)'); bx.fillStyle = g; bx.beginPath(); bx.arc(tx, y, 40 * (H / 720), 0, TAU); bx.fill();
+    }
+    const g2 = bx.createRadialGradient(x, y, 0, x, y, 9 * (H / 720)); g2.addColorStop(0, `rgba(255,255,255,${0.95 * a})`); g2.addColorStop(1, 'rgba(255,255,255,0)'); bx.fillStyle = g2; bx.beginPath(); bx.arc(x, y, 12 * (H / 720), 0, TAU); bx.fill();
+    bx.restore();
+  }
+  /* wind: hembusan 0..1 (fog & debu bergerak lebih cepat), boost: kilau bulan sesaat (mis. saat teka-teki selesai) */
+  function draw(t, dt, sy, px, docW, wind = 0, boost = 0, cam = { x: 0, y: 0, z: 1 }) {
     if (!W || !H) return;
+    fogT += dt * (1 + 3.2 * wind) * (reduce ? 0 : 1); dustT += dt * (reduce ? 0 : 1); gustX += dt * wind * wind * 120 * (reduce ? 0 : 1);
     if (dirty) build();
     const sc = clamp(H / 720, 0.5, 1.4), u = clamp(px / Math.max(1, docW) - 0.5, -0.5, 0.5), mo = reduce ? 0 : 1;
     const sk = bx.createLinearGradient(0, 0, 0, H);                                // langit
@@ -163,7 +240,7 @@ export function createAtmosphere() {
 
     const mx = W * 0.78 - u * W * 0.02, my = H * 0.2 - Math.min(sy * 0.02, H * 0.05), pulse = 0.94 + 0.06 * Math.sin(t * 0.7);
     bx.save(); bx.globalCompositeOperation = 'screen';                              // bulan + cahaya langit
-    let gr = bx.createRadialGradient(mx, my, 0, mx, my, H * 0.7); gr.addColorStop(0, `rgba(235,240,246,${0.3 * pulse})`); gr.addColorStop(1, 'rgba(235,240,246,0)');
+    let gr = bx.createRadialGradient(mx, my, 0, mx, my, H * 0.7); gr.addColorStop(0, `rgba(235,240,246,${Math.min(0.9, 0.3 * pulse * (1 + 1.6 * boost))})`); gr.addColorStop(1, 'rgba(235,240,246,0)');
     bx.fillStyle = gr; bx.fillRect(0, 0, W, H);
     gr = bx.createRadialGradient(mx, my, 0, mx, my, 30 * sc); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     bx.fillStyle = gr; bx.beginPath(); bx.arc(mx, my, 30 * sc, 0, TAU); bx.fill(); bx.restore();
@@ -171,7 +248,7 @@ export function createAtmosphere() {
     const rays = () => {                                                            // sinar bulan volumetrik
       bx.save(); bx.globalCompositeOperation = 'screen'; const len = H * 1.7;
       for (let i = 0; i < 7; i++) {
-        const a = 0.28 + i * 0.1 + Math.sin(t * 0.08 * mo + i * 1.7) * 0.02, wd = 0.016 + 0.011 * (i % 3), al = 0.07 * (0.6 + 0.4 * Math.sin(t * 0.3 * mo + i * 2.1));
+        const a = 0.28 + i * 0.1 + Math.sin(t * 0.08 * mo + i * 1.7) * 0.02, wd = 0.016 + 0.011 * (i % 3), al = 0.07 * (0.6 + 0.4 * Math.sin(t * 0.3 * mo + i * 2.1)) * (1 + 3 * boost);
         const ex = mx - Math.sin(a) * len, ey = my + Math.cos(a) * len, g2 = bx.createLinearGradient(mx, my, ex, ey);
         g2.addColorStop(0, `rgba(238,243,248,${al * 2})`); g2.addColorStop(1, 'rgba(238,243,248,0)');
         bx.fillStyle = g2; bx.beginPath(); bx.moveTo(mx, my);
@@ -184,26 +261,42 @@ export function createAtmosphere() {
       const L = layers[i], yb = L.base * H - Math.min(sy * L.f, H * 0.22), x0 = -(L.LW - W) / 2 - u * W * L.fx;
       bx.drawImage(L.c, x0, yb - L.LH);
       bx.fillStyle = L.bot; bx.fillRect(0, yb + L.PAD - 14, W, H);                  // tanah di bawah lapisan
-      if (i === 0) fogBand(bx, yb - fog.height * 0.62, 0.55, 5 * mo, t, u * W * 0.1);
-      else if (i === 1) fogBand(bx, yb - fog.height * 0.6, 0.4, 8 * mo, t, u * W * 0.16);
-      else if (i === 2) { rays(); fogBand(bx, yb - fog.height * 0.62, 0.5, 12 * mo, t, u * W * 0.25); }
-      else if (i === 3) fogBand(bx, yb - fog.height * 0.55, 0.35, 18 * mo, t, u * W * 0.4);
+      if (i === 0) fogBand(bx, yb - fog.height * 0.62, 0.55, 5 * mo, fogT, u * W * 0.1);
+      else if (i === 1) fogBand(bx, yb - fog.height * 0.6, 0.4, 8 * mo, fogT, u * W * 0.16);
+      else if (i === 2) { rays(); drawHook(dt); fogBand(bx, yb - fog.height * 0.62, 0.5, 12 * mo, fogT, u * W * 0.25); }
+      else if (i === 3) fogBand(bx, yb - fog.height * 0.55, 0.35, 18 * mo, fogT, u * W * 0.4);
     }
 
     /* ----- efek depan (di atas karakter): kabut rendah + debu melayang ----- */
     fcx.clearRect(0, 0, W, H);
-    fogBand(fcx, H * 0.72 - Math.min(sy * 0.1, H * 0.15), 0.13, 24 * mo, t, u * W * 0.6, 1.25);
+    fogBand(fcx, H * 0.72 - Math.min(sy * 0.1, H * 0.15), 0.13, 24 * mo, fogT, u * W * 0.6, 1.25);
     fcx.fillStyle = '#fff';
     for (const d of dust) {
-      const x = (((d.x * W + d.vx * t * mo - u * W * 0.2 * d.z) % W) + W) % W, y = (((d.y * H + d.vy * t * mo - sy * 0.15 * d.z) % H) + H) % H;
+      const x = (((d.x * W + d.vx * dustT * mo + gustX * d.z - u * W * 0.2 * d.z) % W) + W) % W, y = (((d.y * H + d.vy * dustT * mo - sy * 0.15 * d.z) % H) + H) % H;
       const a = (0.1 + 0.45 * d.z) * (0.55 + 0.45 * Math.sin(t * 0.6 + d.ph)), r = (0.6 + 1.8 * d.z) * sc;
       fcx.globalAlpha = a; fcx.beginPath(); fcx.arc(x, y, r, 0, TAU); fcx.fill();
       if (d.z > 0.75) { fcx.globalAlpha = a * 0.14; fcx.beginPath(); fcx.arc(x, y, r * 3.2, 0, TAU); fcx.fill(); }
     }
     fcx.globalAlpha = 1;
+    /* ----- lensa & film (Playdead): siluet depan kabur, bloom cahaya bulan, kedip eksposur, goresan film ----- */
+    if (fgB) {
+      const x0 = -(fgB.width - W) / 2 - u * W * 0.55, sway = Math.sin(t * 0.5 * mo) * 2 * sc;
+      fcx.globalAlpha = 0.8; fcx.drawImage(fgB, x0 * 1.15 - sway, H - fgB.height * 0.65);
+      fcx.globalAlpha = 1;
+    }
+    fcx.save(); fcx.globalCompositeOperation = 'screen';                                // bloom: cahaya merembes melewati siluet (light bleeding)
+    const bl = fcx.createRadialGradient(mx, my, 0, mx, my, H * 0.85); bl.addColorStop(0, `rgba(226,232,240,${0.09 * pulse * (1 + 2 * boost)})`); bl.addColorStop(1, 'rgba(226,232,240,0)');
+    fcx.fillStyle = bl; fcx.fillRect(0, 0, W, H); fcx.restore();
+    if (!reduce) {
+      flick += (Math.random() - 0.5) * 0.5 - flick * 0.35; fcx.fillStyle = '#000'; fcx.globalAlpha = clamp(0.03 + flick * 0.05, 0, 0.12); fcx.fillRect(0, 0, W, H);   // kedip proyektor 16mm
+      if (scratch.life <= 0 && Math.random() < 0.012) { scratch.x = Math.random() * W; scratch.life = 2 + ((Math.random() * 3) | 0); }
+      if (scratch.life > 0) { scratch.life--; fcx.globalAlpha = 0.16; fcx.fillStyle = '#e8ecef'; fcx.fillRect(scratch.x, 0, 1, H); }                                  // goresan vertikal
+      fcx.globalAlpha = 1;
+    }
+    drawFx(fcx, dt, cam);
 
     gT += dt; if (gT > 0.085 && !reduce) { gT = 0; grain.style.backgroundPosition = `${(Math.random() * 192) | 0}px ${(Math.random() * 192) | 0}px`; }   // grain "berkedip" seperti film
   }
 
-  return { resize, draw };
+  return { resize, draw, splash, puff, sparks, chips, clearFx, hook, resetHook };
 }
