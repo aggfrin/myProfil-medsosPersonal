@@ -603,7 +603,7 @@ function openCard(i) {
       /* mode atmosfer: jalan pelan & hati-hati (makin pelan dekat bahaya), lari tidak seganas mode terang */
       const gcr = dk ? updateGrab(I) : null;                                          // PEGANG peti (tahan F / Ctrl): tarik & dorong
       const walkV = (dk ? 84 * (1 - 0.38 * S.caution) : WALK) * (gcr ? 0.6 : 1), runV = gcr ? walkV : dk ? 172 * (1 - 0.3 * S.caution) : RUN;
-      const run_ = I.run && !gcr, target = I.ax * (run_ ? runV : walkV);
+      const run_ = !gcr, target = (gcr ? I.ax : Math.abs(I.ax) > 0.12 ? Math.sign(I.ax) : 0) * (run_ ? runV : walkV);   // karakter HANYA berlari (jalan pelan hanya saat memegang peti)
       let pushing = !!gcr;
       if (dk && !gcr && S.grounded && Math.abs(I.ax) > 0.3) {                                // mendorong peti teka-teki
         pushing = phys.pushCrates(S.x, S.feet, Math.sign(I.ax), Math.abs(target) * 0.92);
@@ -909,7 +909,7 @@ function openCard(i) {
       if (S.nearDoor) return doorHint(S.nearDoor);
       if ((M.ladders || []).some(l => l.ok && Math.abs(S.x - l.x) < 18 && S.feet > l.top && S.feet <= l.bottom + 3)) return coarse ? 'ANALOG ATAS · PANJAT TANGGA' : 'W · PANJAT TANGGA';
       if (S.stuckT > 18 && !S.revealed) return coarse ? 'TOMBOL ULANGI TEKA-TEKI (KANAN ATAS)' : 'T · ULANGI TEKA-TEKI INI';
-      if (S.darkT > 1 && S.darkT < 7 && !S.revealed) return coarse ? 'GESER ANALOG · LOMPAT · MASUK PINTU' : 'A D · JALAN PELAN   SHIFT · LARI   SPASI · LOMPAT   W / S · TANGGA';
+      if (S.darkT > 1 && S.darkT < 7 && !S.revealed) return coarse ? 'GESER ANALOG · LOMPAT · MASUK PINTU' : 'A D · LARI   SPASI · LOMPAT   W / S · TANGGA';
       if (S.revealed && letters.free > 15) return 'TEKAN R / RAPIKAN TEKS UNTUK MERAPIKAN';
       return '';
     };
@@ -918,7 +918,7 @@ function openCard(i) {
       : S.msgT > 0 ? S.msg
       : S.near >= 0 ? `ENTER · BUKA ${names[S.near]}`
       : S.nearDoor ? doorHint(S.nearDoor)
-      : !S.moved ? (coarse ? 'GESER ANALOG · LOMPAT · MASUK PINTU' : 'A D JALAN · SHIFT LARI · SPASI LOMPAT · S TURUN · ENTER BUKA / MASUK')
+      : !S.moved ? (coarse ? 'GESER ANALOG · LOMPAT · MASUK PINTU' : 'A D LARI · SPASI LOMPAT · S TURUN · ENTER BUKA / MASUK')
       : !S.visitedDark && S.mode === 'light' && S.moveT > 3 && S.moveT < 10 ? 'PINTU DI POJOK KANAN BAWAH → MODE ATMOSFER'
       : S.mode === 'dark' && S.darkT > 2 && S.darkT < 8 ? 'PINTU DI KANAN BAWAH → KEMBALI KE MODE TERANG'
       : S.mode === 'dark' && letters.free > 15 ? 'TEKAN R / RAPIKAN TEKS UNTUK MERAPIKAN' : '');
