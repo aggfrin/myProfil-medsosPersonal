@@ -153,11 +153,11 @@ async function run(renderer) {
     };
     groundH = bump;                                                                                                   // kemiringan/angkat karakter hanya pakai gelombang lokal
     const back = [], front = [], tri = (a, x0, y0, x1, y1, x2, y2) => a.push(x0, y0, 0, x1, y1, 0, x2, y2, 0);
-    for (let x = -1400; x < W + 1400; x += 3) { const h0 = hAt(x), h1 = hAt(x + 3); tri(back, x, h0, x, -700, x + 3, h1); tri(back, x + 3, h1, x, -700, x + 3, -700); }
+    for (let x = -3600; x < W + 3600; x += 3) { const h0 = hAt(x), h1 = hAt(x + 3); tri(back, x, h0, x, -700, x + 3, h1); tri(back, x + 3, h1, x, -700, x + 3, -700); }
     /* rumput & rambat: tidak lagi digambar statis — daftar helai diserahkan ke simulasi pegas (grass.js) yang di-stream tiap frame */
     const mkList = (step, hMin, hVar, wMin, reedP) => {
       const list = [];
-      for (let x = -1400 + r() * step; x < W + 1400; x += step * (0.65 + r() * 0.7)) {
+      for (let x = -3600 + r() * step; x < W + 3600; x += step * (0.65 + r() * 0.7)) {
         if (inPit(x)) continue;
         const z = zone(x), cap = z ? z.cap : 99; let h = hMin + Math.pow(r(), 2.3) * hVar; if (r() < reedP) h = 14 + r() * 8; h = Math.min(h, cap);
         list.push({ x, y: hAt(x) - 1, h, w: wMin + r() * 0.8, lean: (r() - 0.5) * 0.55 });
@@ -785,6 +785,8 @@ function openCard(i) {
       S.darkV = lerp(S.darkV, 0, 1 - Math.exp(-dt * 6)); U.radius.value = baseR;                      // lentera/blackout lama tidak dipakai lagi
       S.atmV = lerp(S.atmV, S.mode === 'dark' ? 1 : 0, 1 - Math.exp(-dt * 6));
     }
+    dark.position.set((cam.left + cam.right) / 2, (cam.bottom + cam.top) / 2, 300);            // lapisan gelap SELALU menutup seluruh pandangan kamera (termasuk saat ending menjauh jauh)
+    dark.scale.set((cam.right - cam.left) * 1.25, (cam.top - cam.bottom) * 1.25, 1);
     U.dark.value = S.darkV;
     const dv = S.darkV, av = S.atmV, atmOn = av > 0.5;               // atmOn: mode atmosfer aktif
 
