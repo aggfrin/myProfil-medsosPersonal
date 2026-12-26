@@ -1,0 +1,20 @@
+/* Latar: memudar dari langit ke arang keunguan dengan grain tipis */
+.section { position: relative; z-index: 1; width: 100%; padding: 200px 24px 120px; color: #ece9e1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"), linear-gradient(transparent, #15131b 220px, #1a1719); }
+.section h2 { max-width: 1200px; margin: 0 auto 40px; font-weight: 400; font-size: clamp(2rem, 5vw, 3.4rem); }
+/* Susunan: 1 kolom (ponsel), 2x2 (tablet), 4 kolom (desktop) */
+.grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1200px; margin: auto; list-style: none; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+.card { display: flex; flex-direction: column; gap: 16px; height: 100%; min-height: 300px; padding: 28px; border: 1px solid rgb(236 233 225 / .14); border-radius: 4px; background: rgb(236 233 225 / .025); transition: transform .5s ease, border-color .5s, background-color .5s; }
+.top { display: flex; justify-content: space-between; color: #b69a62; font: 13px system-ui, sans-serif; }
+.card h3 { margin-top: 40px; font-weight: 400; font-size: 2rem; }
+.card p { font: 15px/1.7 system-ui, sans-serif; color: #b9b5ad; }
+.arrow { margin-top: auto; align-self: flex-end; color: #b69a62; font-size: 24px; transition: transform .5s ease; }
+/* Hover dan fokus keyboard */
+.card:hover, .card:focus-visible { transform: translateY(-6px); border-color: #b69a62; background: rgb(236 233 225 / .06); }
+.card:hover .arrow, .card:focus-visible .arrow { transform: translateX(6px); }
+/* Animasi masuk */
+.grid li { transition: opacity .9s, translate .9s; }
+.wait li { opacity: 0; translate: 0 28px; }
+.show li { opacity: 1; translate: 0; }
+@media (prefers-reduced-motion: reduce) { .grid li { opacity: 1; translate: 0; transition: none; } .card, .arrow { transition: none; } .card:hover, .card:hover .arrow { transform: none; } }

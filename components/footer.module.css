@@ -1,0 +1,12 @@
+/* Hanya dua warna; mode terang membalik keduanya */
+.footer { --bg: #111113; --fg: #ece9e1; position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: 1fr 1fr; align-items: end; row-gap: 56px; padding: 72px clamp(20px, 4vw, 48px) calc(28px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--fg); transition: background-color .4s, color .4s; }
+:global(:root[data-theme="light"]) .footer { --bg: #ece9e1; --fg: #111113; }
+.center { grid-column: 1 / -1; text-align: center; }
+/* padding-left mengimbangi letter-spacing di huruf terakhir agar tetap di tengah */
+.name { font-size: clamp(1.7rem, 4.5vw, 3rem); letter-spacing: .34em; padding-left: .34em; line-height: 1.2; white-space: nowrap; }
+.date { margin-top: 16px; font-size: 15px; line-height: 1.6; }
+.identity, .clock { font-size: 13px; letter-spacing: .06em; line-height: 1.5; }
+.clock { justify-self: end; min-width: 9ch; text-align: right; font-variant-numeric: tabular-nums; font-family: system-ui, sans-serif; }
+/* Halaman Tentang di layar kecil punya navigasi tetap di bawah */
+@media (max-width: 1150px) { :global(html:has([aria-label="Bagian halaman"])) .footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .footer { transition: none; } }

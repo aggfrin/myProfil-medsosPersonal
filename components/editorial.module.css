@@ -1,0 +1,18 @@
+/* Dua warna yang sama dengan footer; mode terang membaliknya */
+.page { --bg: #111113; --fg: #ece9e1; flex: 1; width: 100%; min-height: 80svh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 32px; padding: clamp(56px, 10vw, 120px) 24px; text-align: center; background: var(--bg); color: var(--fg); transition: background-color .4s, color .4s; }
+:global(:root[data-theme="light"]) .page { --bg: #ece9e1; --fg: #111113; }
+.label { font-size: 14px; font-weight: 400; letter-spacing: .06em; }
+.photo { display: block; width: auto; height: auto; max-width: min(460px, 100%); max-height: 52svh; margin-bottom: 24px; }
+.notice { max-width: 18em; font: clamp(1.6rem, 4vw, 2.6rem)/1.4 var(--serif), serif; }
+.more { max-width: 34em; line-height: 1.9; }
+.mail { font: clamp(1.4rem, 6vw, 3rem)/1.5 var(--serif), serif; min-height: 48px; max-width: 100%; overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 8px; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 40px; list-style: none; }
+.links a { display: inline-block; padding: 12px 4px; }
+.links a:hover, .mail:hover { text-decoration: underline; }
+/* Daftar layanan dari halaman Tentang, disesuaikan menjadi dua warna tanpa garis */
+.services { width: min(640px, 100%); margin-top: 56px; text-align: start; }
+.services section { min-height: 0; padding: 0; width: 100%; }
+.services section h2 { font-size: 1.5rem; text-align: center; }
+.services section details { border: 0; }
+.services section details summary:hover, .services section details summary::after { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .page { transition: none; } }

@@ -1,0 +1,57 @@
+/* Beranda: komposisi majalah. Arang, ivory, emas redup */
+.hero, .rest { --bg: #161514; --fg: #efeae0; --gold: #a98f5b; --line: rgb(239 234 224 / .16); width: 100%; background: var(--bg); color: var(--fg); transition: background-color .4s, color .4s; }
+:global(:root[data-theme="light"]) :is(.hero, .rest) { --bg: #efeae0; --fg: #1b1a18; --line: rgb(27 26 24 / .18); }
+
+/* Layar pertama: nama menjadi karya utama, potret hanya pendamping */
+.hero { position: relative; isolation: isolate; overflow: hidden; height: calc(100svh - 108px); min-height: 440px; }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"), radial-gradient(60% 80% at 12% 0, rgb(169 143 91 / .14), transparent 70%); }
+.title { position: absolute; z-index: 2; left: 6vw; top: 46%; translate: 0 -50%; font-weight: 400; font-size: min(14vw, 30svh); line-height: .98; letter-spacing: -.035em; }
+.title span { display: block; white-space: nowrap; animation: rise 1.4s cubic-bezier(.2,.7,.2,1) backwards; }
+.title span + span { padding-left: .55em; animation-delay: .2s; }
+.title::after { content: ""; display: block; width: 72px; height: 1px; margin-top: .22em; background: var(--gold); }
+/* Menempel di tepi kanan bawah agar potongan asli foto menyatu dengan tepi layar */
+.portrait { position: absolute; right: 0; bottom: 0; height: 72%; aspect-ratio: 1122 / 1402; animation: rise 1.8s ease .4s backwards; }
+/* Cahaya latar lembut supaya jas hitam tetap terbaca di mode gelap */
+.portrait::before { content: ""; position: absolute; inset: -10% -10% 0 -30%; z-index: -1; background: radial-gradient(closest-side, rgb(239 234 224 / .13), transparent); }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: contain; filter: grayscale(.4); transition: filter .9s ease; }
+.portrait:hover img { filter: grayscale(0); }
+@keyframes rise { from { opacity: 0; translate: 0 26px; } }
+
+/* Tentang: judul di tepi, kalimat besar, isi menjorok */
+.rest > section:first-child { max-width: 1320px; min-height: 80svh; margin: auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-content: center; align-items: start; gap: 40px 16px; padding: 120px clamp(24px, 6vw, 80px); text-align: left; color: var(--fg); }
+.rest > section:first-child > h2 { grid-column: 1 / 3; color: var(--gold); border-top: 1px solid var(--gold); padding-top: 12px; }
+.rest > section:first-child > p:first-of-type { grid-column: 3 / 12; max-width: 14em; font-size: clamp(2.1rem, 5.6vw, 5rem); line-height: 1.12; letter-spacing: -.02em; }
+.rest > section:first-child > p:last-of-type { grid-column: 6 / 11; }
+.rest > section:first-child > a { grid-column: 6 / 11; justify-self: start; padding: 12px 0; margin: 0; border: 0; border-radius: 0; color: var(--fg); background: linear-gradient(var(--gold), var(--gold)) left bottom / 40px 1px no-repeat; transition: background-size .6s ease, opacity .9s, translate .9s; }
+.rest > section:first-child > a:hover { background-color: transparent; background-size: 100% 1px; color: var(--fg); }
+
+/* Bab berikutnya: kartu menjadi daftar isi */
+.rest > section:last-child { padding: 80px clamp(24px, 6vw, 80px) 140px; background: transparent; color: var(--fg); }
+.rest > section:last-child > h2 { max-width: 1160px; margin: 0 auto 48px; color: var(--gold); font-size: 1.25rem; }
+.rest section ul { display: block; max-width: 1160px; margin: auto; border-bottom: 1px solid var(--line); }
+.rest section li a { display: grid; grid-template-columns: 56px minmax(0, 1.2fr) minmax(0, 1fr) 40px; align-items: center; gap: 24px; min-height: 0; padding: 36px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); transform: none; transition: background-color .5s, color .5s, padding .5s ease; }
+.rest section li a > span:first-child { display: contents; }
+.rest section li a > span > span { grid-area: 1 / 1; color: var(--gold); font: 13px system-ui, sans-serif; }
+.rest section li a svg { display: none; }
+.rest section li a h3 { grid-area: 1 / 2; margin: 0; font-size: clamp(2.6rem, 7vw, 6rem); line-height: 1.05; }
+.rest section li a p { grid-area: 1 / 3; color: inherit; opacity: .75; }
+.rest section li a > span:last-child { grid-area: 1 / 4; margin: 0; color: var(--gold); }
+.rest section li a:hover, .rest section li a:focus-visible { background: var(--fg); color: var(--bg); padding-inline: 20px; transform: none; }
+
+@media (max-width: 899px) {
+  .hero { height: calc(100svh - 136px); min-height: 500px; }
+  .title { left: 24px; top: 31%; font-size: min(22vw, 15svh); }
+  .title span + span { padding-left: .3em; }
+  .portrait { height: 36%; }
+  .rest > section:first-child { padding-block: 88px; }
+  .rest > section:first-child > * { grid-column: 1 / -1 !important; }
+  .rest > section:first-child > p:last-of-type, .rest > section:first-child > a { grid-column: 3 / -1 !important; }
+  .rest > section:first-child > h2 { justify-self: start; }
+  .rest section li a { grid-template-columns: 32px minmax(0, 1fr) 32px; gap: 8px 12px; padding: 28px 0; }
+  .rest section li a p { grid-area: 2 / 2 / 3 / 4; }
+  .rest section li a > span:last-child { grid-area: 1 / 3; }
+  /* Hanya di beranda: tombol Home di ponsel menampilkan foto */
+  :global(html):has(.hero) :global(.bar .home) { background: url(/image/profil.jpg) center / cover; border-radius: 50%; border: 1px solid var(--gold); }
+  :global(html):has(.hero) :global(.bar .home svg) { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .portrait, .title span { animation: none; } .portrait img, .rest section li a, .rest section a { transition: none; } }

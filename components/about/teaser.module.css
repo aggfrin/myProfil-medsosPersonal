@@ -1,0 +1,14 @@
+.teaser { position: relative; z-index: 1; width: 100%; max-width: 760px; margin: 0 auto; min-height: 70svh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 24px; padding: 96px 24px; text-align: center; color: #ece9e1; scroll-margin-top: 130px; }
+.teaser h2 { font-size: 14px; font-weight: 400; color: #a9aec8; }
+.lead { font-size: clamp(1.7rem, 4.5vw, 2.8rem); line-height: 1.35; }
+.teaser p { max-width: 32em; line-height: 1.8; font-size: clamp(1rem, 2vw, 1.2rem); }
+.teaser p.lead { font-size: clamp(1.7rem, 4.5vw, 2.8rem); line-height: 1.35; }
+.more { margin-top: 8px; padding: 14px 30px; border: 1px solid rgb(236 233 225 / .5); border-radius: 99px; transition: background-color .3s, color .3s; }
+.more:hover { background: #ece9e1; color: #10121e; }
+.teaser > * { transition: opacity .9s, translate .9s; }
+.teaser > :nth-child(2) { transition-delay: .15s; }
+.teaser > :nth-child(3) { transition-delay: .3s; }
+.teaser > :nth-child(4) { transition-delay: .45s; }
+.wait > * { opacity: 0; translate: 0 24px; }
+.show > * { opacity: 1; translate: 0; }
+@media (prefers-reduced-motion: reduce) { .teaser > * { transition: none; opacity: 1; translate: 0; } }
