@@ -7,6 +7,7 @@ const narrative = [
   "Bagi ku, merangkai baris kode tak ubahnya memahat kata dalam sastra: butuh kejernihan rasa, harmoni bahasa, dan ketulusan jiwa.",
    `Mengandalkan cara lama hanya akan memperlambat ide besar Anda. Teknologi adalah kunci agar visi Anda tetap relevan dan melaju lebih cepat.
 Terbuka untuk merancang berbagai proyek digital—fleksibel tanpa batas lokasi maupun waktu. Hubungi saat konsep Anda siap dieksekusi.`
+  ];
 
 export default function AboutHero() {
   return (
